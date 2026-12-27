@@ -1,4 +1,4 @@
--- TaiheWuji iPad test 0.9.28. All positions are absolute map cells after expansion.
+-- TaiheWuji iPad test 0.9.29. All positions are absolute map cells after expansion.
 local M=GameMain:NewMod("TWJ_Smart22")
 local X=CS.XiaWorld
 local defs={{"Wall","Item_JadeBlock",3},{"Door","Item_JadeBlock",3},{"Bed","Item_DarksteelBlock",3},{"Building_SmallVase","Item_JadeBlock",3},{"Building_ItemShelf","Item_LingCrystalBlock",3},{"Door","Item_JadeBlock",2},{"MedicineTable","Item_DarksteelBlock",3},{"StreetLight","Item_JadeBlock",3},{"HandWorkTable","Item_DarksteelBlock",3},{"PuppetPlace",nil,3},{"Table","Item_DarksteelBlock",3},{"Door","Item_JadeBlock",4},{"Kitchen","Item_DarksteelBlock",3},{"CalligraphyTable","Item_DarksteelBlock",3},{"Building_Screen1","Item_JadeBlock",3},{"Building_BookShelf","Item_JadeBlock",3},{"GuzhengTable","Item_DarksteelBlock",3},{"GoTable","Item_DarksteelBlock",3},{"CageShelf","Item_DarksteelBlock",3},{"Wall","Item_LingCrystalBlock",3},{"Door","Item_LingCrystalBlock",3},{"Building_MagicCushion","Item_LingCrystalBlock",3},{"StreetLight","Item_LingCrystalBlock",3},{"Building_BookShelf","Item_LingCrystalBlock",3},{"Building_SmallVase","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_LingCrystalBlock",3},{"FengShui","Item_DarksteelBlock",3},{"StoneMaker","Item_DarksteelBlock",3},{"Door","Item_LingCrystalBlock",1},{"RefiningCushion","Item_DarksteelBlock",3},{"DanStove","Item_DarksteelBlock",3},{"Building_SacrificialTable","Item_DarksteelBlock",3},{"Building_BookShelf_CangJing","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_JadeBlock",3},{"Wall","Item_DarksteelBlock",3},{"Door","Item_DarksteelBlock",4},{"CalligraphyTable","Item_RoughWoodBlock",3},{"Building_SmallVase","Item_DarksteelBlock",3}}
@@ -213,6 +213,22 @@ local function free(c,k,x,y,kind,care)
  end
  return true
 end
+local function onOpenPlot29(k)
+ if gardenArea(k) then return false end
+ local m=X.AreaMgr.Instance
+ return not m:CheckArea(k,"Breeding") and not m:CheckArea(k,"Storage")
+end
+local function openPlot29(k)
+ local ok,v=pcall(onOpenPlot29,k)
+ return ok and v
+end
+local function scenery29(c,a,k)
+ if not (a and a.IsValid and a.ThingType==c.T.Plant and a.IsPlayerThing==false
+    and not a.AtRoom and not locked(a) and a.bLingPlant==false and a.GlowPlant==false
+    and a.InYunYang==false and not a.areaLingPlant and num(a.Count)==1 and num(a.Key)==k) then return false end
+ return (a.def.Name=="LittleRock" and matches(a,"LowPlant") or a.def.Name=="Box_Cargo" and matches(a,"Object"))
+  and openPlot29(k)
+end
 local function destination(c,j,kind,name)
  local care=garden[name]
  local cursor=care and "garden" or kind
@@ -230,7 +246,7 @@ local function destination(c,j,kind,name)
  for n=c.next[cursor] or 1,#list do
   local x,y=list[n][1],list[n][2]
   local k=key(c,x,y)
-  if free(c,k,x,y,kind,care) then c.next[cursor]=n+1 c.proposed[k]=true return {k,x,y} end
+  if free(c,k,x,y,kind,care) and (j.group~="wonders" or not c.transplant or openPlot29(k)) then c.next[cursor]=n+1 c.proposed[k]=true return {k,x,y} end
  end
 end
 local function existing(c,name)
@@ -277,6 +293,11 @@ local function check(c,j)
  local plan={grass={},rock={},tree={},item={}}
  local allowRock=c.rock and j.group~="wonders"
  local function add(a,h,t)
+  if j.group=="wonders" and a.ThingType==T.Item and c.transplant then return "保護物品" end
+  if j.group=="wonders" and c.transplant and scenery29(c,a,h.k) then
+   plan.item[#plan.item+1]={a=a,id=num(a.ID),k=h.k,n=1,kind="item",name=a.def.Name,scenery=true}
+   return
+  end
   local kind,why=classify(a,T,allowRock,c.transplant)
   if kind=="tree" and not trees[a.def.Name] and
    (t.IsWater or num(t.IsFloor)~=0 or not ground[t.Name] or h.pool) then return "保護地表" end
@@ -297,6 +318,10 @@ local function check(c,j)
   if (h.pool or j.unique and j.group=="wonders") and num(t.IsFloor)~=0 then return nil,"地板" end
   if virtual(c,k) or at(c,k,T.Building) then return nil,"建築藍圖" end
   if at(c,k,T.Npc) then return nil,"人物動物" end
+  if j.group=="wonders" and c.transplant then
+   if at(c,k,T.Item) then return nil,"保護物品" end
+   if not openPlot29(k) then return nil,"保護區" end
+  end
   local found={}
   local before=#plan.rock
   local l=c.map.Things:GetThingsAtGrid(k)
@@ -307,6 +332,7 @@ local function check(c,j)
    if why then
     if a.ThingType==T.Plant then
      j.obstacle=sample(h,a)
+     j.obstacle.token=h.x*c.n+h.y
      if why=="保護地表" then
       local name=t.Name
       if type(name)=="string" and #name<=20 and name:match("^[%w_]+$") then
@@ -388,9 +414,13 @@ local function seek(c,w)
  local prev=existing(c,name)
  if prev then c.had=c.had+1 return end
  if not c.mgr:GetDef(c.T.Building,name,false) then inc(c,"缺定義") return end
- local pool={}
+ if c.transplant and not pcall(onOpenPlot29,key(c,x,y)) then inc(c,"保護區未核實") return end
+ local pool,queued={},{}
  local function add(a,b)
   if a>=12 and b>=12 and a<=c.n-13 and b<=c.n-13 then
+   if queued[a*c.n+b] then return end
+   if (a~=x or b~=y) and a+10>=c.o+1 and a-10<=c.o+121 and b+10>=c.o+1 and b-10<=c.o+121 then return end
+   queued[a*c.n+b]=true
    pool[#pool+1]={a,b,(a-x)^2+(b-y)^2}
   end
  end
@@ -399,14 +429,28 @@ local function seek(c,w)
  for i=12,c.n-13,6 do
   for _,a in ipairs({12,c.n-13,18,c.n-19}) do add(i,a) add(a,i) end
  end
+ if c.transplant then
+  -- Test interleaved and inset strips, preserving the central plan and the 21x21 footprint.
+  local edge=math.min(30,c.n-13)
+  for i=12,c.n-13,3 do
+   for d=12,edge,3 do
+    local far=c.n-1-d
+    add(i,d) add(d,i) add(i,far) add(far,i)
+   end
+  end
+ end
  table.sort(pool,function(a,b)
   if a[3]~=b[3] then return a[3]<b[3] end
   if a[1]~=b[1] then return a[1]<b[1] end
   return a[2]<b[2]
  end)
  local seen,first,found,ob={},nil,nil,nil
+ local reject={}
  for i,pos in ipairs(pool) do
-  if i%4==0 then coroutine.yield() end
+  if i%4==0 then
+   c.now="選址 "..title.." "..i.."/"..#pool
+   coroutine.yield()
+  end
   local a,b=pos[1],pos[2]
   local k=key(c,a,b)
   if not seen[k] then
@@ -415,12 +459,26 @@ local function seek(c,w)
    j.unique=name j.parts={{k,name,nil,X.g_emThingDir.Down}}
    local why
    if pos[3]>0 and a+10>=c.o+1 and a-10<=c.o+121 and b+10>=c.o+1 and b-10<=c.o+121 then why="預留區" end
+   if c.transplant and not why then
+    for u=a-10,a+10 do
+     for v=b-10,b+10 do
+      if reject[u*c.n+v] then why="已查障礙" break end
+     end
+     if why then break end
+    end
+   end
    if not why then
     for u=a-10,a+10 do
      for v=b-10,b+10 do
       local core=u>=a-1 and u<=a+(name=="Building_OuterWorld" and 1 or 2) and math.abs(v-b)<=1
       local q=cell(c,j,u,v,false,not core)
-      if c.res[q] or c.taken[q] then why="預留區" break end
+      if c.res[q] or c.taken[q] then why="預留區" reject[u*c.n+v]=true break end
+      if c.transplant then
+       local t=c.map.Terrain:GetTerrain(q)
+       if not t or t.IsWater~=false or num(t.IsFloor)~=0 or at(c,q,c.T.Item) or at(c,q,c.T.Building) or virtual(c,q) then
+        reject[u*c.n+v]=true why=(t and t.IsWater) and "水域" or "保護格" break
+       end
+      end
      end
      if why then break end
     end
@@ -434,7 +492,8 @@ local function seek(c,w)
      if pos[3]>0 then c.shift=c.shift+1 end
      return
     end
-    if why=="人物動物" or why=="使用中" then found=found or j end
+    if why=="人物動物" or why=="使用中" then found=found or j
+    elseif c.transplant and j.obstacle and j.obstacle.token and why~="無安全落點" then reject[j.obstacle.token]=true end
    end
    if not first then first=why ob=j.obstacle end
   end
@@ -465,7 +524,10 @@ local function scan(c)
 end
 local function move(c,r)
  local a=r.a
- assert(num(a.ID)==r.id and num(a.Count)==r.n and num(a.Key)==r.k and a.def.Name==r.name and classify(a,c.T,c.rock,c.transplant)==r.kind)
+ assert(num(a.ID)==r.id and num(a.Count)==r.n and num(a.Key)==r.k and a.def.Name==r.name)
+ if r.scenery then
+  assert(r.dest and r.kind=="item" and c.transplant and scenery29(c,a,r.k) and openPlot29(r.dest[1]))
+ else assert(classify(a,c.T,c.rock,c.transplant)==r.kind) end
  if r.dest then
   local k,x,y=r.dest[1],r.dest[2],r.dest[3]
   c.proposed[k]=nil
@@ -531,11 +593,7 @@ end
 local high27={TreePoplar=true,TreePine=true,TreePine_Big=true,TreePear=true,TreeGinkgo=true,TreeGinkgo_Big=true}
 local low27={Grass=true,LongGrass=true,IceGrass=true,Reed=true,Lotus=true,Healroot=true,Mushroom=true,IceFlower1=true}
 local species27={Rabbit=true,Wolf=true,Snake=true,Boar=true,Bear=true,Chicken=true,Turtle=true,Frog=true,Cat=true,Cattle=true,Tiger=true}
-local function freeArea27(k)
- if gardenArea(k) then return false end
- local mgr=X.AreaMgr.Instance
- return not mgr:CheckArea(k,"Breeding") and not mgr:CheckArea(k,"Storage")
-end
+local freeArea27=onOpenPlot29
 local function animal27(a)
  local race=X.g_emNpcRaceType.Animal
  local neutral=X.Fight.g_emFightCamp.None
@@ -597,6 +655,164 @@ local function spot27(c,h)
   if radius%4==0 then coroutine.yield() end
  end
 end
+-- Separate ⑤/⑥ opt-in. Only known natural rocks, wild vegetation and intact cargo.
+local ore29={SilverOre="寒晶",CopperOre="火銅",IronOre="鐵",RockJade="玉岩",
+ RockCinnabar="朱砂",RockMarble="大理岩",Darksteel="玄鐵",RockLing="靈石",LingStone="靈脈"}
+local function note29(c,h,a,why)
+ local s=a and sample(h,a).where or ("("..h.x..","..h.y..")")
+ c.notes[#c.notes+1]=s.." "..why
+end
+local function details29()
+ local d=M.details29
+ if not d or d.map~=X.World.Instance.map then return "請先執行⑤擴大預覽並等候完成。" end
+ if #d.lines==0 then return "本次沒有保留或略過的障礙。" end
+ local per=5
+ local pages=math.ceil(#d.lines/per)
+ local first=d.page*per+1
+ local msg="擴大清場明細 "..(d.page+1).."/"..pages.." · 再按翻頁\n"
+ d.page=(d.page+1)%pages
+ return msg..table.concat(d.lines,"\n",first,math.min(first+per-1,#d.lines))
+end
+local function class29(c,h,a)
+ local k=h.k
+ if not c.zone[k] or not a.IsValid or a.ThingType~=c.T.Plant or num(a.Key)~=k or num(a.Count)~=1 then return nil,"資料不符" end
+ if a.IsPlayerThing~=false or a.AtRoom then return nil,"有歸屬或房間" end
+ if a.bLingPlant~=false or a.areaLingPlant or a.InYunYang~=false or a.GlowPlant~=false then return nil,"靈植或特殊狀態" end
+ if locked(a) then return nil,"使用中" end
+ if not safe27(c,h) then return nil,"地表或保護區" end
+ local n=a.def.Name
+ if plant27(a) then return "flora" end
+ if n=="Box_Cargo" and matches(a,"Object") then return "box" end
+ if not (rockKind(a) or (ore29[n] and matches(a,"Mine"))) then return nil,"未列入清場" end
+ local t=c.map.Terrain:GetTerrain(k)
+ if h.pool or not (ground[t.Name] or t.Name=="Mud" or t.Name=="WetLand") then return nil,"保護地表" end
+ if n~="LittleRock" then
+  if a:CheckCommandSingle("Mine") then return nil,"已標記採礦" end
+  for u=h.x-1,h.x+1 do for v=h.y-1,h.y+1 do
+   local q=key(c,u,v)
+   if not q or virtual(c,q) or at(c,q,c.T.Building) then return nil,"鄰接建築" end
+  end end
+ end
+ return ore29[n] and "ore" or "rock"
+end
+local function inspect29(c,h,seen,again)
+ local k=h.k
+ local p=at(c,k,c.T.Plant)
+ local a=at(c,k,c.T.Npc)
+ if not p and not a then return end
+ if at(c,k,c.T.Item) then
+  if p then note29(c,h,p,"同格物資") end
+  return
+ end
+ if a then
+  local ok,w=pcall(valid27,c,h,a,true)
+  if not ok then c.unknown=c.unknown+1 end
+  local id=num(a.ID)
+  if ok and w and not seen[id] then
+   local good,open=pcall(safe27,c,h)
+   if not good then c.unknown=c.unknown+1 end
+   if good and open then
+    local d=spot27(c,h)
+    if d then
+     c.animals[#c.animals+1]={id=id,h=h,ref=a,to=d,name=a.Race.Name}
+     seen[id]=true
+    else c.noSpace=c.noSpace+1 end
+   end
+  end
+  if not seen[id] then
+   if again then again[#again+1]=h elseif p then note29(c,h,p,"人物動物佔位") end
+   return
+  end
+ end
+ if not p or seen[num(p.ID)] then return end
+ local ok,kind,why=pcall(class29,c,h,p)
+ if not ok then c.unknown=c.unknown+1 note29(c,h,p,"讀取異常") return end
+ if not kind then
+  if why=="使用中" and again then again[#again+1]=h else note29(c,h,p,why) end
+  return
+ end
+ local name=p.def.Name
+ local r={name=name,h=h,id=num(p.ID),kind=kind}
+ if kind=="box" then
+  r.to=spot27(c,h)
+  if not r.to then note29(c,h,p,"無落點") c.noSpace=c.noSpace+1 return end
+  note29(c,h,p,"移往("..r.to.x..","..r.to.y..")")
+ end
+ c.flora[#c.flora+1]=r
+ seen[r.id]=true
+ c.species[name]=(c.species[name] or 0)+1
+ c.planned[kind]=c.planned[kind]+1
+ if kind=="ore" and c.hallGrid[k] then
+  c.hallCount=c.hallCount+1
+  c.firstOre=c.firstOre or (ore29[name].."("..h.x..","..h.y..")")
+ end
+end
+local function scan29(c,cells)
+ local seen,again={},{}
+ for i,h in ipairs(cells) do
+  if i%32==0 then c.now="查施工格 "..i.."/"..#cells coroutine.yield() end
+  inspect29(c,h,seen,again)
+ end
+ for pass=1,2 do
+  if #again==0 then break end
+  c.now="複查佔位 "..pass.."/2"
+  for i=1,12 do coroutine.yield() end
+  local nextList={}
+  danger(c)
+  for i,h in ipairs(again) do
+   if i%24==0 then coroutine.yield() end
+   inspect29(c,h,seen,pass==1 and nextList or nil)
+  end
+  again=nextList
+ end
+ M.details29={map=c.map,lines=c.notes,page=0}
+end
+local function report29(c)
+ local out={"施工區擴大清場 · 48院及8組",c.now}
+ if c.scanned then
+  local p=c.planned
+  out[#out+1]="移野獸"..#c.animals.." 搬箱"..p.box.." 清植物"..p.flora.." 岩"..p.rock
+  local kinds={}
+  for n,label in pairs(ore29) do
+   if c.species[n] then kinds[#kinds+1]=label..c.species[n] end
+  end
+  table.sort(kinds)
+  out[#out+1]="清礦"..p.ore.." "..table.concat(kinds," ")
+  out[#out+1]="正殿礦"..c.hallCount.." "..(c.firstOre or "")
+  if c.build then
+   local n=c.actual
+   out[#out+1]="已移獸"..c.moved.." 搬箱"..n.box.." 清植物"..n.flora.." 岩"..n.rock.." 礦"..n.ore.." 略過"..c.skipped
+  else out[#out+1]="⑥永久清除，不掉物。⑦明細" end
+  if c.unknown+c.noSpace>0 then out[#out+1]="無落點"..c.noSpace.." 讀取異常"..c.unknown end
+ end
+ return table.concat(out,"\n")
+end
+local function apply29(c,r)
+ local h=r.h
+ local k=h.k
+ local a=at(c,k,c.T.Plant)
+ if not a or num(a.ID)~=r.id or a.def.Name~=r.name then return false,"目標已變" end
+ if at(c,k,c.T.Npc) or locked(a) then return false,"佔位" end
+ if at(c,k,c.T.Item) then return false,"同格物資" end
+ local kind,why=class29(c,h,a)
+ if not kind or kind~=r.kind then return false,why or "種類改變" end
+ local l=c.map.Things:GetThingsAtGrid(k)
+ if not l or num(l.Count)~=1 or num(l[0].ID)~=r.id then return false,"混用格" end
+ if kind=="box" then
+  local d=r.to
+  if not d or c.buffer[d.x*c.n+d.y] or not free(c,d.k,d.x,d.y,"box") or not freeArea27(d.k) then return false,"落點已變" end
+  a:SetPostion(d.k,false,true,false,true)
+  local moved=assert(at(c,d.k,c.T.Plant))
+  assert(a.IsValid and num(a.Key)==d.k and num(moved.ID)==r.id and moved.def.Name=="Box_Cargo")
+ else
+  assert(kind=="ore" or kind=="rock" or kind=="flora")
+  c.mgr:RemoveThing(a,false,false)
+ end
+ assert(not at(c,k,c.T.Plant))
+ c.actual[kind]=c.actual[kind]+1
+ return true
+end
+
 local function scan27(c)
  layouts(c)
  danger(c)
@@ -619,6 +835,7 @@ local function scan27(c)
   c.bufn=c.bufn+1
   if c.bufn%80==0 then coroutine.yield() end
  end
+ if c.deep29 then return scan29(c,cells) end
  local seen={}
  for i,h in ipairs(cells) do
   if i%32==0 then c.now="查施工格 "..i.."/"..#cells coroutine.yield() end
@@ -708,6 +925,7 @@ local function apply27(c,r,animal)
 end
 
 local function summary(c)
+ if c.deep29 then return report29(c) end
  if c.wild27 then return report27(c) end
  local out={c.seed.." · "..c.n.."格",c.now}
  if c.scanned then
@@ -808,7 +1026,7 @@ local function hallJade(confirm)
 end
 local function start(mode,scope)
  M.jade26=nil
- M.pending27=nil
+ M.pending27=nil M.details29=nil
  local rock=mode=="survey23" or mode=="clear23" or mode=="build23"
  local clear=mode=="grass23" or mode=="clear23" or (mode=="survey23" and scope~="all")
  if rock then
@@ -828,7 +1046,11 @@ local function start(mode,scope)
   used={tree=0,item=0,grass=0,rock=0},est={tree=0,item=0,grass=0,rock=0},coords={},by={rooms=0,wonders=0,outer=0},
   ready=0,had=0,done=0,pieces=0,shift=0,wait=0,index=1,now="等待解除暫停"}
  if mode=="wild27" then
-  if not map.NoFog and scope~="reveal" then return "未確認揭霧。請選動植物清場①揭霧並預覽。" end
+  if scope=="deep29" then
+   c.deep29=true c.notes={} c.hallCount=0
+   c.planned={ore=0,rock=0,box=0,flora=0} c.actual={ore=0,rock=0,box=0,flora=0}
+  end
+  if not map.NoFog and not c.deep29 and scope~="reveal" then return "未確認揭霧。請選動植物清場①揭霧並預覽。" end
   if not map.NoFog then c.fogWait=0 c.now="等待解除暫停後揭霧" end
   c.wild27=true c.scope="grounds" c.zone={} c.buffer={} c.dest={} c.bufn=0
   c.hallGrid={} c.jade=0 c.jadeCut=0 c.jadeSeen=0
@@ -837,6 +1059,7 @@ local function start(mode,scope)
   c.co=coroutine.create(function() scan27(c) end)
   M.active=c
   if c.fogWait then return "已排程。解除暫停後揭霧並預覽，不清場。回智能營造⑦查結果。" end
+  if c.deep29 then return "已排程，擴大預覽不清場。解除暫停後回智能營造⑦查結果。" end
   return "已排程，預覽動植物及正殿玉岩。解除暫停後到⑨ → ⑦查清場數量。"
  end
  c.co=coroutine.create(function() scan(c) end)
@@ -848,15 +1071,19 @@ function M:Smart22(op,scope)
  if op=="stop" then self.pending27=nil return self.active and finish("已停止，已完成部分保留。") or "沒有進行中的工程。" end
  if self.active then return "正在處理，未重複啟動。\n"..summary(self.active) end
  if op=="wild27" then
+  if scope=="details29" then return details29() end
+  if scope=="deep29" then return start("wild27","deep29") end
   if scope=="reveal" then return start("wild27","reveal") end
   if scope=="inspect" then return start("wild27","grounds") end
   local c=self.pending27
+  if c and ((scope=="clear29")~=(c.deep29==true)) then return "預覽與確認不符，⑤配⑥，①配②。未清場。" end
   self.pending27=nil
-  if scope~="confirm" or not c or not c.complete or c.map~=X.World.Instance.map or c.n~=num(X.GridMgr.Inst.Size)
-    or not home(c.map) or not c.map.NoFog then return "本圖未有可用的清場預覽，請先選①。" end
+  if (scope~="confirm" and scope~="clear29") or not c or not c.complete or c.map~=X.World.Instance.map or c.n~=num(X.GridMgr.Inst.Size)
+    or not home(c.map) or not c.map.NoFog then return "本圖未有可用的清場預覽，擴大清場請選⑤，一般清場選①。" end
   if #c.animals+#c.flora==0 then return "沒有可清目標。" end
   c.build=true c.strict=true c.now="等待解除暫停，只清預覽名單"
   self.active=c
+  if c.deep29 then return "已確認擴大清場。解除暫停後回智能營造⑦查結果。未建造。" end
   return "已確認，移走野生動物，清除預覽所列植物及正殿玉岩。解除暫停後到⑨ → ⑦查結果。"
  end
  self.pending27=nil
@@ -900,13 +1127,27 @@ local function step(c)
    M.pending27=c
    return finish("預覽完成，未清除。")
   end
+  if c.rest29 and c.rest29>0 then c.rest29=c.rest29-1 return end
   danger(c)
   for i=1,16 do
    local animal=c.index<=#c.animals
    local r=animal and c.animals[c.index] or c.flora[c.index-#c.animals]
    if not r then return finish("清場結束，未建造。") end
-   if not apply27(c,r,animal) then c.skipped=c.skipped+1 end
+   if c.deep29 and not animal then
+    local good,why=apply29(c,r)
+    if not good then
+     if why=="佔位" and (r.retry or 0)<2 then
+      r.retry=(r.retry or 0)+1
+      c.flora[#c.flora+1]=r
+      c.rest29=12
+     else
+      c.skipped=c.skipped+1
+      c.notes[#c.notes+1]=r.name.."("..r.h.x..","..r.h.y..") "..why
+     end
+    end
+   elseif not apply27(c,r,animal) then c.skipped=c.skipped+1 end
    c.index=c.index+1
+   if c.rest29 and c.rest29>0 then c.now="等候佔位複查" return end
   end
   c.now="清場中 "..(c.index-1).."/"..(#c.animals+#c.flora)
   return
@@ -957,7 +1198,7 @@ local function step(c)
  elseif p then
   c.now="施工 "..j.label
   perform(c,j,p)
- elseif (why=="人物動物" or why=="使用中") and (j.retry or 0)<2 then
+ elseif (why=="人物動物" or why=="使用中") and (j.retry or 0)<(c.transplant and 4 or 2) then
   j.retry=(j.retry or 0)+1
   c.work[#c.work+1]=j
   if #c.work-c.index<3 then c.delay=12 end
@@ -985,8 +1226,8 @@ function M:OnStep(dt)
  end
 end
 function M:OnSave() return {interrupted=self.active~=nil and self.active.build} end
-function M:OnLoad(d) self.pending27=nil self.jade26=nil
+function M:OnLoad(d) self.pending27=nil self.details29=nil self.jade26=nil
  self.loaded=true self.active=nil self.last=d and d.interrupted and "讀檔後已停工，請重新驗收。" or nil
 end
-function M:OnAfterLoad() self.pending27=nil self.jade26=nil self.loaded=true self.active=nil end
-function M:OnLeave() self.pending27=nil self.jade26=nil self.active=nil self.last=nil self.tick=0 self.loaded=false self.revealed=false self.debug22=nil end
+function M:OnAfterLoad() self.pending27=nil self.details29=nil self.jade26=nil self.loaded=true self.active=nil end
+function M:OnLeave() self.pending27=nil self.details29=nil self.jade26=nil self.active=nil self.last=nil self.tick=0 self.loaded=false self.revealed=false self.debug22=nil end
