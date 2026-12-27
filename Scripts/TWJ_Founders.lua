@@ -393,9 +393,159 @@ local function track()
  end
  fix()
 end
+-- A single scheduler serves both new games and confirmed manual requests.
+-- Only live player roster membership is evidence of arrival.
+local function remember(p)
+ local count=0
+ for slot in pairs(p) do
+  M.seen[tostring(slot)]=true
+  M.pending21[tostring(slot)]=nil
+  count=count+1
+ end
+ return count
+end
+local function progress(p)
+ local count=0
+ for i=1,#ids do if p[i] then count=count+1 end end
+ local s=count.."/"..#ids
+ if count==#ids then return s.." 已齊，無須再接應。" end
+ local b=M.batch21
+ if b then
+  return s.." 接應中，"..(b.note or "請讓遊戲運行").."。不用重按。"
+ end
+ for j=2,#ids do
+  if not p[j] and M.pending21[tostring(j)] then
+   return s.." "..ids[j][3].."已送出，未確認到場。為免重複已暫停，請查弟子欄。"
+  end
+ end
+ return s.." "..(M.result21 or "")
+end
+local function finishBatch(text)
+ M.batch21=nil
+ M.result21=text
+end
+local function startBatch(p)
+ if M.batch21 then return progress(p) end
+ M.autoChecked21=true
+ if remember(p)==#ids then return progress(p) end
+ M.batch21={cursor=2,delay=0,tries=0,skipped={}}
+ M.result21=nil
+ return progress(p).." 可在「查名冊及耐久」查看進度。"
+end
+local function joinKey(map,origin)
+ local function free(k)
+  return k and k>0 and k~=origin and map:CheckKeyVaild(k) and map:CheckGridWalkAble(k,true)
+    and not map.Things:GetThingAtGrid(k,X.g_emThingType.Npc)
+ end
+ for r=3,14 do
+  local k=map:GetWalkableAround(origin,r,true)
+  if free(k) then return k end
+ end
+ -- Some bridges keep returning the same occupied cell. Test adjacent
+ -- cardinal neighbours only, with no wrapping or arithmetic on map keys.
+ local g=X.GridMgr.Inst
+ local p=g:Key2P(origin)
+ local size=g.Size
+ for _,v in ipairs({{1,0},{0,1},{-1,0},{0,-1}}) do
+  local x,y=p[0]+v[1],p[1]+v[2]
+  if x>=0 and x<size and y>=0 and y<size then
+   local k=g:P2Key(x,y)
+   if free(k) then return k end
+  end
+ end
+end
+local function arrived21(n,j)
+ local key=tostring(j)
+ M.pending21[key]=nil
+ M.seen[key]=true
+ if j<=3 then pcall(restoreOne,n,j) end
+end
+local function tryJoin(p,j)
+ local v=assert(ids[j])
+ local key=tostring(j)
+ if p[j] then return "在場" end
+ if M.pending21[key] then return "待確認" end
+ if M.seen[key] then return "曾加入" end
+ local all=X.ThingMgr.Instance.NpcList
+ assert(all and all.Count>0)
+ for i=0,all.Count-1 do
+  local other=all[i]
+  if match(other)==j or (other and rid(other)==v[2]) then return "已有角色紀錄" end
+ end
+ local map=X.World.Instance.map
+ local k=joinKey(map,p[1].Key)
+ if not k then return "無空位" end
+ local n=X.NpcRandomMechine.MakeReincarnateNpc(v[2])
+ assert(n and match(n)==j and not n.IsDeath)
+ -- Once submitted, never dispatch the same identity twice, even if the
+ -- call fails after doing work or its return value is nil.
+ M.pending21[key]=true
+ X.NpcMgr.Instance:AddNpc(n,k,map,X.Fight.g_emFightCamp.Player)
+ local arrived=census()[j]
+ if not arrived then return "待確認" end
+ arrived21(arrived,j)
+ return "到場"
+end
+local function stepBatch()
+ local b=M.batch21
+ if not b then return end
+ if GameMain.IsLoading and GameMain:IsLoading() then return end
+ if b.delay>0 then b.delay=b.delay-1 return end
+ b.delay=9
+ local d=day()
+ if not d or d>1 then
+  return finishBatch(not d and "D07A 日期未確認，停止接應。" or "D07B 超出首日，停止接應。")
+ end
+ local p=census()
+ if not p[1] then return finishBatch("無極不在場，停止接應。") end
+ if b.waiting and p[b.waiting] then
+  arrived21(p[b.waiting],b.waiting)
+  b.waiting=nil
+ end
+ if remember(p)==#ids then return finishBatch("九人已齊。") end
+ -- An earlier load may have interrupted a request after AddNpc.
+ for i=2,#ids do
+  if M.pending21[tostring(i)] then
+   b.waiting=i
+   b.note="等候"..ids[i][3].."到場"
+   b.tries=b.tries+1
+   if b.tries>=15 then finishBatch("到場未確認，已暫停。") end
+   return
+  end
+ end
+ while b.cursor<=#ids and p[b.cursor] do b.cursor=b.cursor+1 b.tries=0 end
+ if b.cursor>#ids then
+  return finishBatch(#b.skipped>0 and table.concat(b.skipped,"、") or "有同門已離場，請查弟子欄。")
+ end
+ local j=b.cursor
+ local name=ids[j][3]
+ local ok,state=pcall(tryJoin,p,j)
+ if not ok and M.pending21[tostring(j)] then state="待確認"
+ elseif not ok then state="接應結果不明" end
+ if state=="無空位" then
+  b.tries=b.tries+1
+  b.note="為"..name.."尋找空地"
+  if b.tries>=15 then finishBatch(name.."附近無空位，請讓無極移至空地再接應。") end
+  return
+ end
+ if state=="待確認" then
+  b.waiting=j
+  b.note="等候"..name.."到場"
+  b.tries=0
+  return
+ end
+ if state~="到場" and state~="在場" then
+  b.skipped[#b.skipped+1]=name.."："..state
+ end
+ b.note=name.."："..state
+ b.cursor=j+1
+ b.tries=0
+end
+
 local function reset()
  _G.TWJ99pick=nil
- M.attempt={} M.seen={} M.off=false M.home=false M.tick=0 M.loaded=false M.nextJoin=2
+ M.attempt={} M.seen={} M.off=false M.home=false M.tick=0 M.loaded=false M.autoChecked21=false
+ M.batch21=nil M.pending21={} M.result21=nil
 end
 reset()
 function M:OnEnter()pcall(track)end
@@ -407,10 +557,12 @@ function M:OnLoad(d)
  if type(d)=="table" then
   self.off=d.off==true self.home=d.home==true
   if type(d.attempt)=="table" then self.attempt=d.attempt end
+  if type(d.pending21)=="table" then self.pending21=d.pending21 end
+  if d.joining21==true then self.result21="讀檔已停止上次接應，先核對缺員。" end
   if type(d.seen)=="table" then self.seen=d.seen end
  end
 end
-function M:OnSave()return {attempt=self.attempt,seen=self.seen,off=self.off,home=self.home}end
+function M:OnSave()return {attempt=self.attempt,seen=self.seen,pending21=self.pending21,joining21=self.batch21~=nil,off=self.off,home=self.home}end
 function M:OnStep(dt)
  self.tick=self.tick+1
  if self.tick==1 or (self.tick%60==0 and self.tick<=600) then pcall(track) end
@@ -421,17 +573,19 @@ function M:OnStep(dt)
    if d and d>=0 and d<=1 then restorePresent(census(),self.tick>=120) end
   end)
  end
- if self.loaded or self.tick>600 or self.tick%10~=0 then return end
- pcall(function()
-  local t=day()
-  if not t or t<0 or t>1 or not census()[1] then return end
-  if self.tick==10 or self.tick==120 or self.tick==600 then pcall(unlock) end
-  if self.tick>=20 and self.nextJoin<=#ids then
-   local j=self.nextJoin
-   self.nextJoin=j+1
-   self:action(j)
-  end
- end)
+ if dt==0 then return end
+ if not self.loaded and self.tick<=600 and self.tick%10==0 then
+  pcall(function()
+   if GameMain.IsLoading and GameMain:IsLoading() then return end
+   local t=day()
+   if not t or t>1 then return end
+   local team=census()
+   if not team[1] then return end
+   if self.tick==10 or self.tick==120 or self.tick==600 then pcall(unlock) end
+   if self.tick>=20 and not self.autoChecked21 then startBatch(team) end
+  end)
+ end
+ if self.batch21 and not pcall(stepBatch) then finishBatch("接應中斷，請先查弟子欄。") end
 end
 function M:action(j,ctx)
  if j==-1 then self.off=true unfix() return "已停用耐久修正。現有建築不補血或扣血。" end
@@ -446,46 +600,22 @@ function M:action(j,ctx)
   local names={}
   for i,v in ipairs(ids)do names[i]=v[3]..(p[i] and "✓" or "未在場")end
   local ok,hp=pcall(function()return X.RuntimeVar.Var.BuildHpScale end)
-  return table.concat(names,"、").."。建築耐久倍率 "..(ok and hp and tostring(hp) or "未讀取")
+  return progress(p).."\n"..table.concat(names,"、").."。建築耐久倍率 "..(ok and hp and tostring(hp) or "未讀取")
  end
  if not p[1] then return "無極須在本門地圖上。" end
  if j==-3 then return unlock(ctx) end
- for slot in pairs(p) do self.seen[tostring(slot)]=true end
  local d=day()
  if not d then return "D07A 日期未確認，未接應。" end
  if d>1 then return "D07B 僅開局首日可接應。" end
- if j==-4 then
-  local failed={}
-  for i=2,#ids do
-   if not p[i] then
-    local ok=pcall(self.action,self,i)
-    if not ok then failed[#failed+1]=ids[i][3] end
-   end
-  end
-  local note=#failed>0 and ("。接應結果不明："..table.concat(failed,"、").."。請查弟子欄，異常時讀回備份。") or ""
-  return self:action(0)..note
+ if self.batch21 then return progress(p) end
+ if j==-4 then return startBatch(p) end
+ remember(p)
+ for i=2,#ids do
+  if self.pending21[tostring(i)] then return progress(p) end
  end
- local v=assert(ids[j])
- if p[j] or self.seen[tostring(j)] then return "已在場或曾加入，未重複生成。" end
- local all=X.ThingMgr.Instance.NpcList
- assert(all and all.Count>0)
- for i=0,all.Count-1 do
-  if match(all[i])==j then return "已有該背景人物，未重複生成。" end
- end
- local map=X.World.Instance.map
- local k
- for r=3,14 do
-  local q=map:GetWalkableAround(p[1].Key,r,true)
-  if q and q>0 and map:CheckKeyVaild(q) and map:CheckGridWalkAble(q,true) and not map.Things:GetThingAtGrid(q,X.g_emThingType.Npc) then k=q break end
- end
- if not k then return "無極附近缺少空地，稍後再試。" end
- local n=X.NpcRandomMechine.MakeReincarnateNpc(v[2])
- assert(n and match(n)==j and not n.IsDeath)
- local joined=X.NpcMgr.Instance:AddNpc(n,k,map,X.Fight.g_emFightCamp.Player)
- local arrived=census()[j]
- if not arrived and not joined then return "尚未確認接應。查名冊後首日可再試。" end
- assert(arrived and (not joined or match(joined)==j))
- self.seen[tostring(j)]=true
- if j<=3 then pcall(restoreOne,arrived,j) end
- return v[3].."已到場。請確認弟子欄、特性、化形倒數，另存再重讀核對。"
+ local state=tryJoin(p,j)
+ if state=="到場" then return ids[j][3].."已到場。請確認弟子欄、特性、化形倒數，另存再重讀核對。" end
+ if state=="無空位" then return "無極附近缺少空地，稍後再試。" end
+ if state=="待確認" then return progress(p) end
+ return ids[j][3].."："..state.."，未重複生成。"
 end
