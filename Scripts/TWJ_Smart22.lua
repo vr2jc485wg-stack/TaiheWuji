@@ -1,4 +1,4 @@
--- TaiheWuji iPad test 0.9.27. All positions are absolute map cells after expansion.
+-- TaiheWuji iPad test 0.9.28. All positions are absolute map cells after expansion.
 local M=GameMain:NewMod("TWJ_Smart22")
 local X=CS.XiaWorld
 local defs={{"Wall","Item_JadeBlock",3},{"Door","Item_JadeBlock",3},{"Bed","Item_DarksteelBlock",3},{"Building_SmallVase","Item_JadeBlock",3},{"Building_ItemShelf","Item_LingCrystalBlock",3},{"Door","Item_JadeBlock",2},{"MedicineTable","Item_DarksteelBlock",3},{"StreetLight","Item_JadeBlock",3},{"HandWorkTable","Item_DarksteelBlock",3},{"PuppetPlace",nil,3},{"Table","Item_DarksteelBlock",3},{"Door","Item_JadeBlock",4},{"Kitchen","Item_DarksteelBlock",3},{"CalligraphyTable","Item_DarksteelBlock",3},{"Building_Screen1","Item_JadeBlock",3},{"Building_BookShelf","Item_JadeBlock",3},{"GuzhengTable","Item_DarksteelBlock",3},{"GoTable","Item_DarksteelBlock",3},{"CageShelf","Item_DarksteelBlock",3},{"Wall","Item_LingCrystalBlock",3},{"Door","Item_LingCrystalBlock",3},{"Building_MagicCushion","Item_LingCrystalBlock",3},{"StreetLight","Item_LingCrystalBlock",3},{"Building_BookShelf","Item_LingCrystalBlock",3},{"Building_SmallVase","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_LingCrystalBlock",3},{"FengShui","Item_DarksteelBlock",3},{"StoneMaker","Item_DarksteelBlock",3},{"Door","Item_LingCrystalBlock",1},{"RefiningCushion","Item_DarksteelBlock",3},{"DanStove","Item_DarksteelBlock",3},{"Building_SacrificialTable","Item_DarksteelBlock",3},{"Building_BookShelf_CangJing","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_JadeBlock",3},{"Wall","Item_DarksteelBlock",3},{"Door","Item_DarksteelBlock",4},{"CalligraphyTable","Item_RoughWoodBlock",3},{"Building_SmallVase","Item_DarksteelBlock",3}}
@@ -756,7 +756,7 @@ local function hallJade(confirm)
  local g=X.GridMgr.Inst
  local n=num(g.Size)
  if not home(map) or n<123 or num(g.GridCount)~=n*n then return "地圖或無極未確認，未下令。" end
- if not map.NoFog then return "請先揭霧再查正殿，未下令。" end
+ if not map.NoFog then return "請先選全宮⑨ → ①揭霧並預覽，再查正殿。" end
  if confirm and (not prior or prior.map~=map or prior.n~=n) then return "請先選①查正殿玉岩，未下令。" end
  local c={T=X.g_emThingType,map=map,g=g,n=n,o=math.floor((n-121)/2)-1,scope="hall",fixed={},res={}}
  layouts(c)
@@ -828,13 +828,15 @@ local function start(mode,scope)
   used={tree=0,item=0,grass=0,rock=0},est={tree=0,item=0,grass=0,rock=0},coords={},by={rooms=0,wonders=0,outer=0},
   ready=0,had=0,done=0,pieces=0,shift=0,wait=0,index=1,now="等待解除暫停"}
  if mode=="wild27" then
-  if not map.NoFog then return "請先揭霧，未排程。" end
+  if not map.NoFog and scope~="reveal" then return "未確認揭霧。請選動植物清場①揭霧並預覽。" end
+  if not map.NoFog then c.fogWait=0 c.now="等待解除暫停後揭霧" end
   c.wild27=true c.scope="grounds" c.zone={} c.buffer={} c.dest={} c.bufn=0
   c.hallGrid={} c.jade=0 c.jadeCut=0 c.jadeSeen=0
   c.animals={} c.flora={} c.species={} c.unknown=0 c.noSpace=0
   c.moved=0 c.cut=0 c.skipped=0
   c.co=coroutine.create(function() scan27(c) end)
   M.active=c
+  if c.fogWait then return "已排程。解除暫停後揭霧並預覽，不清場。回智能營造⑦查結果。" end
   return "已排程，預覽動植物及正殿玉岩。解除暫停後到⑨ → ⑦查清場數量。"
  end
  c.co=coroutine.create(function() scan(c) end)
@@ -846,6 +848,7 @@ function M:Smart22(op,scope)
  if op=="stop" then self.pending27=nil return self.active and finish("已停止，已完成部分保留。") or "沒有進行中的工程。" end
  if self.active then return "正在處理，未重複啟動。\n"..summary(self.active) end
  if op=="wild27" then
+  if scope=="reveal" then return start("wild27","reveal") end
   if scope=="inspect" then return start("wild27","grounds") end
   local c=self.pending27
   self.pending27=nil
@@ -869,7 +872,26 @@ end
 local function step(c)
  if c.map~=X.World.Instance.map or not home(c.map) then return finish("地圖或無極已變動，已停止。") end
  if c.wild27 then
-  if not c.map.NoFog or c.n~=num(X.GridMgr.Inst.Size) then return finish("地圖資料已變，已停止。") end
+  if c.n~=num(X.GridMgr.Inst.Size) or c.n*c.n~=num(X.GridMgr.Inst.GridCount) then
+   return finish("地圖資料已變，已停止。")
+  end
+  if c.fogWait~=nil then
+   if c.map.NoFog then
+    c.fogWait=nil
+    c.now="已揭霧，正在預覽"
+   else
+    if c.fogWait==0 then
+     local ok=pcall(function() c.map:SetNoFog() end)
+     if not ok then return finish("揭霧呼叫失敗，未清場。") end
+    elseif c.fogWait>=120 then
+     return finish("遊戲未確認揭霧，已停止。未清場。")
+    end
+    c.fogWait=c.fogWait+1
+    c.now="等候遊戲確認揭霧 "..c.fogWait.."/120"
+    return
+   end
+  end
+  if not c.map.NoFog then return finish("揭霧狀態已變，已停止。") end
   if not c.scanned then
    local ok,err=coroutine.resume(c.co)
    if not ok then error(err) end
