@@ -1,7 +1,7 @@
 {
   "Name": "TaiheWuji",
   "DisplayName": "太和仙宮 · 九劫試煉",
-  "Desc": "0.9.19 iPad 測試版。備份測試檔後，寶庫 → 開山護持 → 三妖驗收。新增結果視窗、逐人查驗及領取異常提示。請勿使用正式存檔。",
+  "Desc": "0.9.20 iPad 測試版。開山護持③新增日期實讀及手動補回三妖。保留首日限制與已嘗試紀錄。僅限測試檔副本。",
   "Author": "TaiheWuji",
   "UIPackage": "",
   "Dependencies": null

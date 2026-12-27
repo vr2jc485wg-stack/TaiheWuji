@@ -98,7 +98,48 @@ local function census()
  end
  return team
 end
-local function day()return tonumber(tostring(X.World.Instance.DayCount))end
+-- Keep the original DayCount gate. Do not assume a start offset or use the seasonal day.
+local function validDay(d)
+ return type(d)=="number" and d>=0 and d<=2147483647 and d%1==0
+end
+local function parseDay(raw)
+ if type(raw)=="number" then
+  if validDay(raw) then return raw,"數值" end
+  return nil,"數值無效"
+ end
+ if type(raw)=="string" then
+  local d=tonumber(raw)
+  if validDay(d) then return d,"文字" end
+  return nil,"文字無效"
+ end
+ if type(raw)~="userdata" and type(raw)~="table" then return nil,"欄位缺失或類型不符" end
+ -- Same numeric coercion as the game's Lib.ToNumber. Never guess from embedded digits.
+ local ok,d=pcall(function()
+  if Lib and Lib.ToNumber then return Lib.ToNumber(raw) end
+  return raw+0
+ end)
+ local oldOK,old=pcall(function()return tonumber(tostring(raw))end)
+ if ok and type(d)=="number" then
+  if not validDay(d) then return nil,"轉換數值無效" end
+  if oldOK and old and old~=d then return nil,"兩種讀數不一致" end
+  return d,"遊戲數值轉換"
+ end
+ if oldOK and validDay(old) then return old,"文字後備" end
+ return nil,"無法轉換"
+end
+local function day()
+ local ok,raw=pcall(function()return X.World.Instance.DayCount end)
+ if not ok then return nil,"讀取失敗" end
+ local d,source=parseDay(raw)
+ return d,source,raw
+end
+function M:Date20()
+ local d,source,raw=day()
+ local oldOK,old=pcall(function()return tonumber(tostring(raw))end)
+ local oldText=oldOK and type(old)=="number" and tostring(old) or "？"
+ local why=not d and "D07A 日期未確認" or (d>1 and "D07B 超出首日範圍" or "符合首日範圍")
+ return "DayCount = "..(d and tostring(d) or "？").."（"..source.."）\n舊版讀數 = "..oldText.."\n"..why.."。此頁只查詢，未執行補回。"
+end
 local function hasFeature(pm,key)
  local ok,yes=pcall(function()return pm:CheckFeature(key)end)
  if ok and yes==true then return true end
@@ -168,14 +209,18 @@ local function recoverCoffer(n)
  M.attempt.coffer=true
  mgr:AddItemThing(k,name,map,1,false)
 end
-local function repair(team,coffer)
- local d=day()
- if not d or d<0 or d>1 or not team[1] then return false end
+local function restorePresent(team,coffer)
+ if not team[1] then return false end
  for j=1,3 do
   if team[j] then restoreOne(team[j],j) end
  end
  if coffer then pcall(recoverCoffer,team[1]) end
  return true
+end
+local function repair(team,coffer)
+ local d=day()
+ if not d or d>1 then return false end
+ return restorePresent(team,coffer)
 end
 -- 0.9.19. No track(), durability calls or automatic joins on the check path.
 -- Never apply a missing effect twice to discover whether the last call succeeded.
@@ -238,18 +283,47 @@ local function auditOne(team,near,j)
  end
  return state
 end
+-- Manual recovery is reachable only through the separate confirmation menu.
+-- Validate all targets and pending definitions before the first effect. Old attempt
+-- markers remain authoritative even if the API wrote only part of an effect.
+local function preflight20(team,near)
+ for j=1,3 do
+  local n=team[j]
+  if near[j]=="Race" then return "Race",j end
+  if not n then return near[j] or "Absent",j end
+  if rid(n)~=ids[j][2] then return "Token",j end
+  if raceName(n)~=ids[j][4] then return "Race",j end
+  local pm=n.PropertyMgr
+  if not hasStory(n,ids[j][1]) and not hasStory(n,310001) then return "Other",j end
+  local st=storyState(n,j)
+  if st=="Definition" or st=="Other" then return st,j end
+  if st=="Story" and not pm.EffectStory then return "Read" end
+  for _,f in ipairs(traits[j]) do
+   local fs=featureState(n,f,j)
+   if fs=="Definition" then return fs,j end
+   if fs=="Read" or (fs=="Feature" and not pm.AddFeature) then return "Read" end
+  end
+ end
+ return "OK"
+end
 function M:Check19(op)
  local team,status,near=auditRoster()
  if not team then return status end
- if op=="restore" then
-  local ok,d=pcall(day)
-  if not ok or not d or d<0 or d>1 then return "Day" end
-  if not team[1] then return near[1] or "Absent",1 end
-  -- Validate every identified target before the first mutation.
-  for j=1,3 do
-   if team[j] and auditOne(team,near,j)=="Read" then return "Read" end
+ if op=="restore" or op=="manual20" then
+  if op=="manual20" then
+   local ok,why,index=pcall(preflight20,team,near)
+   if not ok then return "Read" end
+   if why~="OK" then return why,index end
+  else
+   local d=day()
+   if not d then return "UnreadableDay" end
+   if d>1 then return "Day" end
+   if not team[1] then return near[1] or "Absent",1 end
+   for j=1,3 do
+    if team[j] and auditOne(team,near,j)=="Read" then return "Read" end
+   end
   end
-  if not repair(team,false) then return "Day" end
+  restorePresent(team,false)
   -- Inspect the actual roster again. Never trust a void setter as proof.
   team,status,near=auditRoster()
   if not team then return status end
@@ -344,7 +418,7 @@ function M:OnStep(dt)
   pcall(function()
    if GameMain.IsLoading and GameMain:IsLoading() then return end
    local d=day()
-   if d and d>=0 and d<=1 then repair(census(),self.tick>=120) end
+   if d and d>=0 and d<=1 then restorePresent(census(),self.tick>=120) end
   end)
  end
  if self.loaded or self.tick>600 or self.tick%10~=0 then return end
@@ -377,7 +451,9 @@ function M:action(j,ctx)
  if not p[1] then return "無極須在本門地圖上。" end
  if j==-3 then return unlock(ctx) end
  for slot in pairs(p) do self.seen[tostring(slot)]=true end
- if not day() or day()<0 or day()>1 then return "僅開局首日可接應。" end
+ local d=day()
+ if not d then return "D07A 日期未確認，未接應。" end
+ if d>1 then return "D07B 僅開局首日可接應。" end
  if j==-4 then
   local failed={}
   for i=2,#ids do
