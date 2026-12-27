@@ -1,0 +1,87 @@
+name: Publish TaiheWuji 0.9.35 once
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-taihe-0935.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.before == 'a2629e6973215ae3e3d379ab9be33f7513dfcbfb'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish verified 0.9.35 and check prior tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/commits/a2629e6973215ae3e3d379ab9be33f7513dfcbfb --jq '.tree.sha')" = 'a8b23a1ad85c0dc54a89e6c28ceff80ab1218574'
+          check_release() {
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/tags/$1 --jq '.tag_name')" = "$1"
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/ref/tags/$1 --jq '.object.sha')" = "$2"
+          }
+          check_release 0.9.34 4f7a8a8949923b95ad7ca97ee681dcb4f5f62218
+          check_release 0.9.33 76724bef022d0aeee6dce235c736b48d58089704
+          check_release 0.9.32 50ae9bffc4d815c7a57595d8cc9d215b67874fbf
+          check_release 0.9.31 b31e4b645e478cf3a52edcc4a1a7ab1ab2572c3f
+          gh release create 0.9.35 --repo vr2jc485wg-stack/TaiheWuji --target a2629e6973215ae3e3d379ab9be33f7513dfcbfb --title '太和仙宮 · 九劫試煉 0.9.35 精簡版' --notes "$(printf '%b' '0.9.35 精簡版 · iPad 測試。靈土上的普通小石可清除，保留靈土。全宮建造時將預覽確認的普通淺水或深水永久填為泥土。保留靈水、特殊水域、金蓮池池位及有物件的水格。只移走核實為中立的野獸，保留弟子和靈寵。擴大奇觀選址，固定區佔位預檢複查五輪，施工最多重試十二次。\n\n已清場的五行八卦檔案請另存副本。太和仙宮寶庫 → 仙宮營造 → ③預覽全宮。關窗解除暫停，按⑤查看預計填水格數和移獸數。確認後才按④建造。重讀存檔後須重新預覽才能填水。若中斷，勿存檔，重讀備份。\n\n離線模擬通過，實際可建數、移獸和填水仍待 iPad 驗證。')" --latest
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/latest --jq '.tag_name')" = '0.9.35'
+          check_release 0.9.35 a2629e6973215ae3e3d379ab9be33f7513dfcbfb
+          check_release 0.9.34 4f7a8a8949923b95ad7ca97ee681dcb4f5f62218
+          check_release 0.9.33 76724bef022d0aeee6dce235c736b48d58089704
+          check_release 0.9.32 50ae9bffc4d815c7a57595d8cc9d215b67874fbf
+          check_release 0.9.31 b31e4b645e478cf3a52edcc4a1a7ab1ab2572c3f
+      - name: Verify release download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api repos/vr2jc485wg-stack/TaiheWuji/zipball/0.9.35 > "$RUNNER_TEMP/mod.zip"
+          python3 - <<'PY'
+          import pathlib, os, zipfile, json
+          z=zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"mod.zip")
+          assert z.testzip() is None
+          files={p.split("/",1)[1]:z.read(p) for p in z.namelist() if not p.endswith("/")}
+          assert len(files)==122 and "0.9.35" in json.loads(files["Info.json"])["Desc"]
+          assert b"fill35" in files["Scripts/TWJ_Smart22.lua"] and "更多功能及停止" in files["Settings/MapStories/TWJ_Architect.xml"].decode()
+          import hashlib
+          assert hashlib.sha256(b"".join(p.encode()+b"\0"+hashlib.sha256(files[p]).digest() for p in sorted(files))).hexdigest()=="4370da170e5850be3d12e1297c659d9019614f87f0790e7ee0f13b43c27ac83c"
+          PY
+
+      - name: Retire only 0.9.31 through 0.9.33 after verified download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          check_release() {
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/tags/$1 --jq '.tag_name')" = "$1"
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/ref/tags/$1 --jq '.object.sha')" = "$2"
+          }
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/latest --jq '.tag_name')" = '0.9.35'
+          check_release 0.9.35 a2629e6973215ae3e3d379ab9be33f7513dfcbfb
+          check_release 0.9.34 4f7a8a8949923b95ad7ca97ee681dcb4f5f62218
+          check_release 0.9.33 76724bef022d0aeee6dce235c736b48d58089704
+          check_release 0.9.32 50ae9bffc4d815c7a57595d8cc9d215b67874fbf
+          check_release 0.9.31 b31e4b645e478cf3a52edcc4a1a7ab1ab2572c3f
+          for v in 0.9.31 0.9.32 0.9.33; do
+            gh release delete "$v" --repo vr2jc485wg-stack/TaiheWuji --yes --cleanup-tag
+          done
+      - name: Confirm both lists and latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          check_release() {
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/tags/$1 --jq '.tag_name')" = "$1"
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/ref/tags/$1 --jq '.object.sha')" = "$2"
+          }
+          check_release 0.9.35 a2629e6973215ae3e3d379ab9be33f7513dfcbfb
+          check_release 0.9.34 4f7a8a8949923b95ad7ca97ee681dcb4f5f62218
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/latest --jq '.tag_name')" = '0.9.35'
+          gh api --paginate repos/vr2jc485wg-stack/TaiheWuji/releases --jq '.[].tag_name' | sort | tee releases.txt
+          gh api --paginate repos/vr2jc485wg-stack/TaiheWuji/tags --jq '.[].name' | sort | tee tags.txt
+          printf '%s\n' 0.9.34 0.9.35 > expected.txt
+          diff expected.txt releases.txt
+          diff expected.txt tags.txt
+
