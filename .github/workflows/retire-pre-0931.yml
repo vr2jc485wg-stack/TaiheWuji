@@ -1,0 +1,67 @@
+name: Retain TaiheWuji 0.9.31 and 0.9.32
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/retire-pre-0931.yml']
+permissions:
+  contents: write
+jobs:
+  retire:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.before == '61c108b55845e176bce0e32dfccd5410f4135498'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check versions and retire two superseded releases and tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/commits/61c108b55845e176bce0e32dfccd5410f4135498 --jq '.tree.sha')" = '6d466400f3a0d86f20fbe2552442da0e61180c55'
+          check_release() {
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/tags/$1 --jq '.tag_name')" = "$1"
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/ref/tags/$1 --jq '.object.sha')" = "$2"
+          }
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/latest --jq '.tag_name')" = '0.9.32'
+          check_release 0.9.32 50ae9bffc4d815c7a57595d8cc9d215b67874fbf
+          check_release 0.9.31 b31e4b645e478cf3a52edcc4a1a7ab1ab2572c3f
+          check_release 0.9.29 aac80fa23415cbbe75f06b7fdd661b076aeecdae
+          check_release 0.9.30 5d0cbba529ecc040336d45d4fd97d461949a2116
+          for v in 0.9.29 0.9.30; do
+            gh release delete "$v" --repo vr2jc485wg-stack/TaiheWuji --yes --cleanup-tag
+          done
+      - name: Verify retained releases and tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          check_release() {
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/tags/$1 --jq '.tag_name')" = "$1"
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/ref/tags/$1 --jq '.object.sha')" = "$2"
+          }
+          check_release 0.9.32 50ae9bffc4d815c7a57595d8cc9d215b67874fbf
+          check_release 0.9.31 b31e4b645e478cf3a52edcc4a1a7ab1ab2572c3f
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/latest --jq '.tag_name')" = '0.9.32'
+          gh api --paginate repos/vr2jc485wg-stack/TaiheWuji/releases --jq '.[].tag_name' | sort | tee releases.txt
+          gh api --paginate repos/vr2jc485wg-stack/TaiheWuji/tags --jq '.[].name' | sort | tee tags.txt
+          printf '%s\n' 0.9.31 0.9.32 > expected.txt
+          diff expected.txt releases.txt
+          diff expected.txt tags.txt
+
+      - name: Verify release download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api repos/vr2jc485wg-stack/TaiheWuji/zipball/0.9.32 > "$RUNNER_TEMP/mod.zip"
+          python3 - <<'PY'
+          import pathlib, os, zipfile, json
+          z=zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"mod.zip")
+          assert z.testzip() is None
+          files={p.split("/",1)[1]:z.read(p) for p in z.namelist() if not p.endswith("/")}
+          assert len(files)==122 and "0.9.32" in json.loads(files["Info.json"])["Desc"]
+          assert b"verify32" in files["Scripts/TWJ_Smart22.lua"] and "貨箱搬不到才刪" in files["Settings/MapStories/TWJ_Architect.xml"].decode()
+          import hashlib
+          for path,sha in {"Info.json":"709a0b16903790f65212787f55f1ce474a32fe30","README.md":"566f94477a872d01b1c7e4bb5a80483a18707d9d","Scripts/TWJ_Smart22.lua":"1045b6a75895437af9be97f1a9eca7a5713c4eb9","Settings/MapStories/TWJ_Architect.xml":"11c6aacecb7f9da5251e842c1b6ada7f87f4cdc1"}.items():
+              data=files[path]
+              assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==sha
+          PY
