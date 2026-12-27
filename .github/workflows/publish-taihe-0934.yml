@@ -1,0 +1,48 @@
+name: Publish TaiheWuji 0.9.34 once
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-taihe-0934.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.before == '4f7a8a8949923b95ad7ca97ee681dcb4f5f62218'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish verified 0.9.34 and preserve previous releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/commits/4f7a8a8949923b95ad7ca97ee681dcb4f5f62218 --jq '.tree.sha')" = '1e094fe007e27afab73d35f1ceaaea04373ad4e6'
+          check_release() {
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/tags/$1 --jq '.tag_name')" = "$1"
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/ref/tags/$1 --jq '.object.sha')" = "$2"
+          }
+          check_release 0.9.33 76724bef022d0aeee6dce235c736b48d58089704
+          check_release 0.9.32 50ae9bffc4d815c7a57595d8cc9d215b67874fbf
+          check_release 0.9.31 b31e4b645e478cf3a52edcc4a1a7ab1ab2572c3f
+          gh release create 0.9.34 --repo vr2jc485wg-stack/TaiheWuji --target 4f7a8a8949923b95ad7ca97ee681dcb4f5f62218 --title '太和仙宮 · 九劫試煉 0.9.34 精簡版' --notes "$(printf '%b' 'iPad 精簡測試版。仙宮營造首頁保留七個選項，移除已停用的搬箱按鈕和重複的預覽入口。清場及建造分開確認。\n\n請使用搬箱中斷前已清場的五行八卦備份副本。太和仙宮寶庫 → 仙宮營造 → ①預覽清場。每次排程後關窗、解除暫停，再按首頁⑤查看結果。核對後選②清植物及貨箱，查看明細，再確認永久清除。只刪除符合條件的植物與陳舊貨箱，不搬箱、不掉物。要保留貨箱請到⑥更多功能另作保箱預覽。\n\n清場完成再用③預覽全宮。④建造另需確認。若中斷請勿存檔，重讀備份。離線模擬已通過，仍待 iPad 實機驗證。')" --latest
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/latest --jq '.tag_name')" = '0.9.34'
+          check_release 0.9.34 4f7a8a8949923b95ad7ca97ee681dcb4f5f62218
+          check_release 0.9.33 76724bef022d0aeee6dce235c736b48d58089704
+          check_release 0.9.32 50ae9bffc4d815c7a57595d8cc9d215b67874fbf
+          check_release 0.9.31 b31e4b645e478cf3a52edcc4a1a7ab1ab2572c3f
+      - name: Verify release download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api repos/vr2jc485wg-stack/TaiheWuji/zipball/0.9.34 > "$RUNNER_TEMP/mod.zip"
+          python3 - <<'PY'
+          import pathlib, os, zipfile, json
+          z=zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"mod.zip")
+          assert z.testzip() is None
+          files={p.split("/",1)[1]:z.read(p) for p in z.namelist() if not p.endswith("/")}
+          assert len(files)==122 and "0.9.34" in json.loads(files["Info.json"])["Desc"]
+          assert b"apply33" in files["Scripts/TWJ_Smart22.lua"] and "更多功能及停止" in files["Settings/MapStories/TWJ_Architect.xml"].decode()
+          import hashlib
+          assert hashlib.sha256(b"".join(p.encode()+b"\0"+hashlib.sha256(files[p]).digest() for p in sorted(files))).hexdigest()=="9c8670117373723c759b36b23329d798d3f265c219e2e8a133f0a107f5eef10c"
+          PY
