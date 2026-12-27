@@ -1,0 +1,32 @@
+name: Publish TaiheWuji 0.9.28 once
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-taihe-0928.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.before == 'b3d95f1197ef7a98fdb21924739f22dc41e00395'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Verify tested tree and preserve prior releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/commits/b3d95f1197ef7a98fdb21924739f22dc41e00395 --jq '.tree.sha')" = '0fdec9cc0399f2821a860e9fe4f17e588032a2e2'
+          check_release() {
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/tags/$1 --jq '.tag_name')" = "$1"
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/ref/tags/$1 --jq '.object.sha')" = "$2"
+          }
+          check_release 0.9.24 392dea4af78e2b820429cf8fa6424042f7a5497b
+          check_release 0.9.25 ea960ab8c874a9bc4f3810bafb427115a1e2cc40
+          check_release 0.9.27 01c0cf11419027f88b0c6b4dfe63b0461c3c58f7
+          gh release create 0.9.28 --repo vr2jc485wg-stack/TaiheWuji --target b3d95f1197ef7a98fdb21924739f22dc41e00395 --title '太和仙宮 · 九劫試煉 0.9.28' --notes 'iPad 測試版，已通過離線模擬，尚待實機驗證。舊檔遇到「請先揭霧，未排程」時，可在太和仙宮寶庫 → 仙宮營造 → ⑨智能清場及建造 → ②全宮／五行八卦清場 → ⑨動植物及正殿玉岩清場 → ①揭霧並預覽（不清場）。請使用未動工的五行八卦存檔副本。關閉視窗並解除暫停，再回智能營造⑦查看結果。①必要時會揭開全圖，不清除物件，不建造。若未能確認揭霧會停止並提示原因。動植物子選單的②才會移走野獸，永久清除符合條件的野生植物（含巨銀杏）及正殿玉岩，不掉玉料。' --latest
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/latest --jq '.tag_name')" = '0.9.28'
+          check_release 0.9.28 b3d95f1197ef7a98fdb21924739f22dc41e00395
+          check_release 0.9.24 392dea4af78e2b820429cf8fa6424042f7a5497b
+          check_release 0.9.25 ea960ab8c874a9bc4f3810bafb427115a1e2cc40
+          check_release 0.9.27 01c0cf11419027f88b0c6b4dfe63b0461c3c58f7
