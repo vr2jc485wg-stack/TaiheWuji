@@ -1,0 +1,12 @@
+﻿<Experiences><List>
+ <Experience Name="TWJ_Founder">
+  <FromDLC>YaoZuJueQi</FromDLC>
+  <DisplayName>太和開山傳承</DisplayName>
+  <Desc>御器技能提高5级。开局携玄铁剑、爆发之力秘籍和太和仙宮寶庫。选中宝匣后按需领取灵石或建材，可重复使用。</Desc>
+  <Point>0</Point><RaceKind>YaoGuai</RaceKind><Hide>1</Hide>
+  <ModifierDef><Skills><li Name="Fabao" Level="5"/></Skills></ModifierDef>
+  <Esoterics><li>Esoterica_LunHui3</li></Esoterics>
+  <Equips><li Name="Item_WeaponSword" Stuff="Item_DarksteelRock" Quality="1"/></Equips>
+  <Items><li Name="Item_TWJ_Coffer" Count="1"/></Items>
+ </Experience>
+<Experience Name="TWJ_Extra_Human"><DisplayName>太和仙宮寶庫</DisplayName><Desc>開局獲得一件可重用的補給寶庫。無極首位已自帶。</Desc><Point>0</Point><RaceKind>Human</RaceKind><Items><li Name="Item_TWJ_Coffer" Count="1"/></Items></Experience><Experience Name="TWJ_Extra_YaoGuai"><DisplayName>太和仙宮寶庫</DisplayName><Desc>開局獲得一件可重用的補給寶庫。無極首位已自帶。</Desc><Point>0</Point><RaceKind>YaoGuai</RaceKind><Items><li Name="Item_TWJ_Coffer" Count="1"/></Items></Experience></List></Experiences>

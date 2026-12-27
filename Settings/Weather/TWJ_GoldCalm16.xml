@@ -1,0 +1,25 @@
+<Weathers><List>
+ <Weather Name="TWJ_GoldCalm16">
+  <DisplayName>太和護丹・無霆秋雲</DisplayName>
+  <StoryDesc>金雲護丹，雷光潛伏</StoryDesc>
+  <Icon>res/Sprs/ui/icon_leibao01</Icon>
+  <Kind>Type1</Kind>
+  <ClassName></ClassName>
+  <Modifier>Weather_LightningStorm</Modifier>
+  <DurationMin>0.3</DurationMin><DurationMax>0.8</DurationMax>
+  <SunColor>2D2A26C6</SunColor>
+  <Thunder>0</Thunder>
+  <ShowKind>None</ShowKind><ShowWeight>0</ShowWeight>
+  <Season><li>Summer</li><li>Autumn</li></Season>
+  <IllustratedHandLabel>Dele</IllustratedHandLabel>
+  <MapEffect>
+   <li Name="IntensityOfFire" Value="1"/>
+   <li Name="LightAddP" Value="0"/>
+   <li Name="TempAddV" Value="0"/>
+   <li Name="JinAddP" Value="6"/>
+   <li Name="JinBroken" Value="0.04"/>
+   <li Name="MuBroken" Value="-0.08"/>
+   <li Name="ShuiBroken" Value="0.08"/>
+  </MapEffect>
+ </Weather>
+</List></Weathers>

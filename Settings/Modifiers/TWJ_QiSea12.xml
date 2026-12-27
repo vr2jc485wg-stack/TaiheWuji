@@ -1,0 +1,1 @@
+<ModifierDefs><List><Modifier Name="TWJ_QiSeaBuffer12" Type="Normal"><DisplayName>太和護脈</DisplayName><Desc>開海期間臨時增加容量，完成後立即撤去。</Desc><MaxStack>1</MaxStack><Duration>2</Duration><Display>1</Display><Properties><li Name="NpcLingMaxValue" AddV="8000000"/></Properties></Modifier></List></ModifierDefs>

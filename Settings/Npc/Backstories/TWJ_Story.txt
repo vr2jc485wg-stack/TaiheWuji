@@ -1,0 +1,7 @@
+﻿ID	Race	Grades	Sex	Name	Desc	Hide	BeginYear	Perception	Physique	Charisma	Intelligence	Luck	Fight	Qi	SocialContact	Medicine	Cooking	Building	Farming	Mining	Art	Manual	DouFa	DanQi	Fabao	FightSkill	Barrier	F1	F2	F3	F4	F5	F6
+ID	种族	阶段 0童年 1成年 2重大事件 	性别 0均可 1男 2女	名字	描述	在自定义中隐藏	触发开始年份	感知	体质	魅力	悟性	运气	战斗	气感	社交 （所有技能等级后面可以附加,X。X为热爱程度 1为热爱 2为痴迷）	医术	厨艺	建筑	农事	采掘	艺术	制造	斗法	丹器	御物	术法	护体	特性1	特性2	特性3	特性4	特性5	特性6
+76018202	YGTiger	1	1	太和剑主	[NAME]曾在雪岭守护一座废殿。化形那日，他从断梁中取出一方宝匣和半卷剑谱，立誓重建太和宫。	1	-1	4	1	10	6	8		12,2				10,1				8,1	10,2										
+76018204	YGCattle	1	1	镇山力士	山洪冲断石桥，[NAME]用双角抵住桥梁，直至最后一名村民过河。	1	-1	6	1	9	8	9	15,2					15,2		12,2							12,2						
+76018206	Human	0	1	渡口孤儿	[NAME]自幼替人撑船，每日逆流往返，练就一身筋骨。	1	-1	2	3	2	2	2	6,2									8,2											
+76018207	Human	1	1	逆流拳师	师父问他，若无舟可渡，如何过江？[NAME]收起船桨，踏入激流，日复一日以江水淬体。	1	-1	5	4	5	5	5	10,2			10,2		10,1									10,2						
+76018209	YGBear	1	1	裂岳行者	雪崩封山，[NAME]以双爪凿穿冰壁，开出一条生路。此后他常在万兽殿外磨爪，誓要一击破尽敌阵。	1	-1	3	0	10	7	8	5,2							10,2							10,2						
