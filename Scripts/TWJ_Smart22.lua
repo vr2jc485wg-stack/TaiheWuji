@@ -1,4 +1,4 @@
--- TaiheWuji offline 0.9.24. All positions are absolute map cells after expansion.
+-- TaiheWuji offline 0.9.25. All positions are absolute map cells after expansion.
 local M=GameMain:NewMod("TWJ_Smart22")
 local X=CS.XiaWorld
 local defs={{"Wall","Item_JadeBlock",3},{"Door","Item_JadeBlock",3},{"Bed","Item_DarksteelBlock",3},{"Building_SmallVase","Item_JadeBlock",3},{"Building_ItemShelf","Item_LingCrystalBlock",3},{"Door","Item_JadeBlock",2},{"MedicineTable","Item_DarksteelBlock",3},{"StreetLight","Item_JadeBlock",3},{"HandWorkTable","Item_DarksteelBlock",3},{"PuppetPlace",nil,3},{"Table","Item_DarksteelBlock",3},{"Door","Item_JadeBlock",4},{"Kitchen","Item_DarksteelBlock",3},{"CalligraphyTable","Item_DarksteelBlock",3},{"Building_Screen1","Item_JadeBlock",3},{"Building_BookShelf","Item_JadeBlock",3},{"GuzhengTable","Item_DarksteelBlock",3},{"GoTable","Item_DarksteelBlock",3},{"CageShelf","Item_DarksteelBlock",3},{"Wall","Item_LingCrystalBlock",3},{"Door","Item_LingCrystalBlock",3},{"Building_MagicCushion","Item_LingCrystalBlock",3},{"StreetLight","Item_LingCrystalBlock",3},{"Building_BookShelf","Item_LingCrystalBlock",3},{"Building_SmallVase","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_LingCrystalBlock",3},{"FengShui","Item_DarksteelBlock",3},{"StoneMaker","Item_DarksteelBlock",3},{"Door","Item_LingCrystalBlock",1},{"RefiningCushion","Item_DarksteelBlock",3},{"DanStove","Item_DarksteelBlock",3},{"Building_SacrificialTable","Item_DarksteelBlock",3},{"Building_BookShelf_CangJing","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_JadeBlock",3},{"Wall","Item_DarksteelBlock",3},{"Door","Item_DarksteelBlock",4},{"CalligraphyTable","Item_RoughWoodBlock",3},{"Building_SmallVase","Item_DarksteelBlock",3}}
@@ -136,6 +136,18 @@ local function rockKind(a)
 end
 local wild={Dandelion=true,Flower1=true,Flower2=true,Flower3=true,Flower4=true,Flower5=true,
  ShiChe=true,Raspberry=true}
+-- Exact definition names only. Giant/dead ginkgo and other crops never match.
+local garden={Healroot="LowPlant",TreeGinkgo="HighPlant"}
+local function gardenArea(k)
+ local mgr=assert(X.AreaMgr.Instance)
+ return mgr:CheckArea(k,"Plant") or mgr:CheckArea(k,"DisciplePlant")
+     or mgr:CheckArea(k,"LingPlant") or mgr:CheckArea(k,"Room")
+end
+local function gardenBlock(k)
+ local ok,area=pcall(gardenArea,k)
+ if not ok then return "種植區未核實" end
+ if area then return "種植區或房間" end
+end
 local function rockCheck(c,h,a,t)
  if t.IsWater or num(t.IsFloor)~=0 or not ground[t.Name] or h.pool then return "保護地表" end
  if not rockKind(a) then return "岩種未核實" end
@@ -162,6 +174,14 @@ local function classify(a,T,allowRock,transplant)
   if n=="Grass" or n=="LongGrass" then return "grass" end
   if trees[n] then return "tree" end
   -- Only full ④/⑧ checks may propose moving additional named plants.
+  if transplant and garden[n] then
+   if a.IsPlayerThing~=false or a.AtRoom or num(a.Count)~=1 or not matches(a,garden[n]) then
+    return nil,"移植未核實"
+   end
+   local why=gardenBlock(num(a.Key))
+   if why then return nil,why end
+   return "tree"
+  end
   if transplant and (wild[n] or n=="TreePear") and not a.AtRoom and a.IsPlayerThing==false
    and num(a.Count)==1 and matches(a,n=="TreePear" and "HighPlant" or "LowPlant") then
    return "tree"
@@ -176,7 +196,7 @@ local function classify(a,T,allowRock,transplant)
  if a.ThingType==T.Npc then return nil,"人物動物" end
  return nil,"建築或其他物件"
 end
-local function free(c,k,x,y,kind)
+local function free(c,k,x,y,kind,care)
  if not k or c.res[k] or c.taken[k] or c.proposed[k] then return false end
  for _,p in ipairs(c.threats) do if math.abs(x-p[1])<=8 and math.abs(y-p[2])<=8 then return false end end
  local t=c.map.Terrain:GetTerrain(k)
@@ -185,9 +205,15 @@ local function free(c,k,x,y,kind)
  local a=c.map.Things:GetThingsAtGrid(k)
  if a and num(a.Count)>0 then return false end
  for _,ty in ipairs(c.types) do if at(c,k,ty) then return false end end
+ if care then
+  local fertility=t.Fertility+0
+  if not (fertility>=0.6 and fertility<=2) or gardenBlock(k) then return false end
+ end
  return true
 end
-local function destination(c,j,kind)
+local function destination(c,j,kind,name)
+ local care=garden[name]
+ local cursor=care and "garden" or kind
  local list=c.spots
  if not list then
   list={} c.spots=list
@@ -199,10 +225,10 @@ local function destination(c,j,kind)
    for y=j.y-r+1,j.v+r-1 do point(j.x-r,y) point(j.u+r,y) end
   end
  end
- for n=c.next[kind] or 1,#list do
+ for n=c.next[cursor] or 1,#list do
   local x,y=list[n][1],list[n][2]
   local k=key(c,x,y)
-  if free(c,k,x,y,kind) then c.next[kind]=n+1 c.proposed[k]=true return {k,x,y} end
+  if free(c,k,x,y,kind,care) then c.next[cursor]=n+1 c.proposed[k]=true return {k,x,y} end
  end
 end
 local function existing(c,name)
@@ -298,8 +324,14 @@ local function check(c,j)
  end
  c.proposed={} c.spots=nil c.next={}
  for _,kind in ipairs({"tree","item"}) do for _,r in ipairs(plan[kind]) do
-  r.dest=destination(c,j,kind)
-  if not r.dest then return nil,"無安全落點" end
+  r.dest=destination(c,j,kind,r.name)
+  if not r.dest then
+   if kind=="tree" then
+    local xy=c.g:Key2P(r.k)
+    j.obstacle=sample({x=num(xy[0]),y=num(xy[1])},r.a)
+   end
+   return nil,"無安全落點"
+  end
  end end
  return plan
 end
@@ -313,12 +345,15 @@ local function saveplan(c,j,p,why)
   c.examples[ob.name]={hits=(prev and prev.hits or 0)+1,where=prev and prev.where or ob.where}
  end
  if j.hall and (c.rock or c.grassOnly) then
-  c.hall=p and ("草"..#p.grass.." 岩"..#p.rock) or (why..(ob and " "..ob.where or ""))
+  c.hall=p and ("草"..#p.grass.." 岩"..#p.rock..(c.transplant and " 移植"..#p.tree or "")) or (why..(ob and " "..ob.where or ""))
  end
  if p then
   if c.rock then
    j.understood={}
    for _,r in ipairs(p.rock) do j.understood[r.k]={r.id,r.name} end
+  end
+  for _,r in ipairs(p.tree) do
+   if garden[r.name] then c.plants[r.name]=c.plants[r.name]+1 end
   end
   c.ready=c.ready+1
   c.by[j.group]=c.by[j.group]+1
@@ -424,7 +459,12 @@ local function move(c,r)
  if r.dest then
   local k,x,y=r.dest[1],r.dest[2],r.dest[3]
   c.proposed[k]=nil
-  assert(free(c,k,x,y,r.kind))
+  assert(free(c,k,x,y,r.kind,garden[r.name]))
+  if garden[r.name] then
+   local t=assert(c.map.Terrain:GetTerrain(r.k))
+   assert(t.IsWater==false and num(t.IsFloor)==0 and ground[t.Name] and not virtual(c,r.k)
+    and not at(c,r.k,c.T.Npc) and not at(c,r.k,c.T.Building))
+  end
   a:SetPostion(k,false,true,false,true)
   local b=assert(at(c,k,a.ThingType))
   assert(a.IsValid and num(a.Key)==k and num(b.ID)==r.id and num(b.Count)==r.n)
@@ -482,6 +522,9 @@ local function summary(c)
  if c.scanned then
   out[#out+1]=(c.clear and "預檢可清 " or "預檢可建 ")..c.by.rooms.."院 "..c.by.wonders.."奇觀 "..c.by.outer.."組，已有"..c.had.." 待查"..c.wait
   out[#out+1]="預計清草"..c.est.grass..(c.transplant and " 移植" or " 移樹")..c.est.tree.." 搬物"..c.est.item..(c.rock and " 清岩"..c.est.rock or "")
+  if c.transplant then
+   out[#out]=out[#out].."（含藥草"..c.plants.Healroot.." 銀杏"..c.plants.TreeGinkgo.."）"
+  end
   if c.hall then out[#out+1]="正殿預檢 "..c.hall end
   if #c.coords>0 then out[#out+1]="改址"..c.shift.." "..table.concat(c.coords," ") end
  end
@@ -529,7 +572,7 @@ local function start(mode,scope)
  local seed=ok and type(s)=="string" and s~="" and #s<=96 and not s:find("[<>%c]") and s or "種子未讀到"
  if seed==candidate then seed=seed.."（建議種子）" end
  local T=X.g_emThingType
- local c={examples={},transplant=rock and not clear,seed=seed,n=n,map=map,g=g,T=T,o=math.floor((n-121)/2)-1,types={T.Item,T.Plant,T.Npc,T.Building},movable={T.Item,T.Plant},
+ local c={plants={Healroot=0,TreeGinkgo=0},examples={},transplant=rock and not clear,seed=seed,n=n,map=map,g=g,T=T,o=math.floor((n-121)/2)-1,types={T.Item,T.Plant,T.Npc,T.Building},movable={T.Item,T.Plant},
   mgr=X.ThingMgr.Instance,grassOnly=mode=="grass23",build=mode=="grass23" or mode=="build" or mode=="clear23" or mode=="build23",rock=rock,clear=clear,empty=0,scope=scope,strict=false,res={},fixed={},work={},taken={},proposed={},reasons={},
   used={tree=0,item=0,grass=0,rock=0},est={tree=0,item=0,grass=0,rock=0},coords={},by={rooms=0,wonders=0,outer=0},
   ready=0,had=0,done=0,pieces=0,shift=0,wait=0,index=1,now="等待解除暫停"}

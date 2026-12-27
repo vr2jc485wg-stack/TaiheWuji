@@ -1,7 +1,7 @@
 {
   "Name": "TaiheWuji",
   "DisplayName": "太和仙宮 · 九劫試煉",
-  "Desc": "0.9.24 iPad 測試版。修正小岩塊辨識，全宮預覽顯示受阻物件，支援移植部分野生植物。只限備份測試檔。",
+  "Desc": "0.9.25 iPad 測試版。全宮預覽分列藥草和普通銀杏。檢查種植區，保留巨銀杏。只限備份測試檔。",
   "Author": "TaiheWuji",
   "UIPackage": "",
   "Dependencies": null
