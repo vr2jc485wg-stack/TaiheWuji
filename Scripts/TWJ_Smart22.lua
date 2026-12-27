@@ -1,4 +1,4 @@
--- TaiheWuji iPad test 0.9.35. All positions are absolute map cells after expansion.
+-- TaiheWuji iPad test 0.9.36. All positions are absolute map cells after expansion.
 local M=GameMain:NewMod("TWJ_Smart22")
 local X=CS.XiaWorld
 local defs={{"Wall","Item_JadeBlock",3},{"Door","Item_JadeBlock",3},{"Bed","Item_DarksteelBlock",3},{"Building_SmallVase","Item_JadeBlock",3},{"Building_ItemShelf","Item_LingCrystalBlock",3},{"Door","Item_JadeBlock",2},{"MedicineTable","Item_DarksteelBlock",3},{"StreetLight","Item_JadeBlock",3},{"HandWorkTable","Item_DarksteelBlock",3},{"PuppetPlace",nil,3},{"Table","Item_DarksteelBlock",3},{"Door","Item_JadeBlock",4},{"Kitchen","Item_DarksteelBlock",3},{"CalligraphyTable","Item_DarksteelBlock",3},{"Building_Screen1","Item_JadeBlock",3},{"Building_BookShelf","Item_JadeBlock",3},{"GuzhengTable","Item_DarksteelBlock",3},{"GoTable","Item_DarksteelBlock",3},{"CageShelf","Item_DarksteelBlock",3},{"Wall","Item_LingCrystalBlock",3},{"Door","Item_LingCrystalBlock",3},{"Building_MagicCushion","Item_LingCrystalBlock",3},{"StreetLight","Item_LingCrystalBlock",3},{"Building_BookShelf","Item_LingCrystalBlock",3},{"Building_SmallVase","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_LingCrystalBlock",3},{"FengShui","Item_DarksteelBlock",3},{"StoneMaker","Item_DarksteelBlock",3},{"Door","Item_LingCrystalBlock",1},{"RefiningCushion","Item_DarksteelBlock",3},{"DanStove","Item_DarksteelBlock",3},{"Building_SacrificialTable","Item_DarksteelBlock",3},{"Building_BookShelf_CangJing","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_JadeBlock",3},{"Wall","Item_DarksteelBlock",3},{"Door","Item_DarksteelBlock",4},{"CalligraphyTable","Item_RoughWoodBlock",3},{"Building_SmallVase","Item_DarksteelBlock",3}}
@@ -110,7 +110,7 @@ local function danger(c)
    local k=num(a.Key)
    if c.g:KeyVaild(k) then
     local p=c.g:Key2P(k)
-    c.threats[#c.threats+1]={num(p[0]),num(p[1])}
+    c.threats[#c.threats+1]={num(p[0]),num(p[1]),a=a,k=k}
    end
   end
  end
@@ -333,11 +333,13 @@ local high27={TreePoplar=true,TreePine=true,TreePine_Big=true,TreePear=true,Tree
 local low27={Grass=true,LongGrass=true,IceGrass=true,Reed=true,Lotus=true,Healroot=true,Mushroom=true,IceFlower1=true}
 local species27={Rabbit=true,Wolf=true,Snake=true,Boar=true,Bear=true,Chicken=true,Turtle=true,Frog=true,Cat=true,Cattle=true,Tiger=true}
 local freeArea27=onOpenPlot29
-local function animal27(a)
+local function animal27(a,hostile)
  local race=X.g_emNpcRaceType.Animal
  local neutral=X.Fight.g_emFightCamp.None
  return race~=nil and neutral~=nil and a.Race and species27[a.Race.Name] and a.Race.RaceType==race
-  and a.Camp==neutral and a.IsAlive==true and a.IsDisciple==false and a.IsEnemyThing==false
+  and a.IsAlive==true and a.IsDisciple==false
+  and ((not hostile and a.Camp==neutral and a.IsEnemyThing==false)
+    or (hostile and a.IsEnemyThing==true and X.Fight.g_emFightCamp.Enemy~=nil and a.Camp==X.Fight.g_emFightCamp.Enemy))
   and a.IsBoss==false and a.IsEliteEnemy==false and a.IsLingShou==false and a.IsSmartRace==false
   and a.ThinkableAnimal==false and a.IsGrowthLingShou==false and a.IsMiniFollower==false
   and a.IsVistor==false and a.IsWalkTrader==false and a.BrAnimalData==nil and not a.HumanFromAnimal
@@ -378,18 +380,37 @@ local function valid27(c,h,a,isAnimal)
 end
 -- Full palace only. Check ordinary water against the last completed survey again at write time.
 local ordinary35={ShallowWater=true,DepthWater=true,DepthDepthWater=true}
-local function canFill35(c,j,h,t)
- if not c.transplant or h.pool or (j.group=="wonders" and h.leave) or not ordinary35[t.Name]
-   or t.IsWater~=true or num(t.IsFloor)~=0 or not c.set35 or not openPlot29(h.k) then return false end
+local function water36(c,j,h,t)
+ if not c.transplant then return "未選全宮" end
+ if h.pool then return "金蓮池位" end
+ if t.IsWater~=true or not ordinary35[t.Name] then return "特殊水" end
+ if t.IsFloor==nil or num(t.IsFloor)~=0 then return "地板未排除" end
  local k=h.k
+ if not openPlot29(k) then return "管理區或未核實" end
+ if virtual(c,k) then return "藍圖" end
+ for i,ty in ipairs(c.types) do
+  if at(c,k,ty) then return ({"物品","植物","人物動物","建築"})[i] end
+ end
+ -- Empty cells can have no collection. All four individual layers must also be empty.
+ local l=c.map.Things:GetThingsAtGrid(k)
+ if l and num(l.Count)~=0 then return "格有物件" end
+ if j.group=="wonders" and h.leave then return nil,true end
+ if not c.set35 then return "無填水接口" end
  if c.build then
   local allow=c.permit35 and c.permit35[k]
-  if not allow or allow.label~=j.label or allow.name~=t.Name then return false end
+  if not allow or allow.label~=j.label or allow.name~=t.Name then return "與預覽不符" end
  end
- if virtual(c,k) then return false end
- for _,ty in ipairs(c.types) do if at(c,k,ty) then return false end end
- local l=c.map.Things:GetThingsAtGrid(k)
- return l and num(l.Count)==0
+end
+local function wetBlock36(j,h,t,why)
+ local name=t.Name
+ if type(name)~="string" or #name>24 or not name:match("^[%w_]+$") then name="未知水域" end
+ j.wet36=j.label.."("..h.x..","..h.y..") "..name.." "..why
+end
+local function noteWater36(c,j)
+ if j.wet36 and #c.notes36<2 then
+  for _,s in ipairs(c.notes36) do if s==j.wet36 then return end end
+  c.notes36[#c.notes36+1]=j.wet36
+ end
 end
 local function canMove35(c,h,a)
  return c.transplant and not h.pool and a and valid27(c,h,a,true) and safe27(c,h)
@@ -398,8 +419,79 @@ local function wild35(c,h,a)
  local ok,v=pcall(canMove35,c,h,a)
  return ok and v
 end
+-- Only hostile wild animals physically on a construction footprint are eligible.
+-- Other opponents within eight cells still veto the job.
+local function enemy36(c,j,h,a)
+ if not c.transplant or h.pool then return false end
+ if not c.foot36[h.k] then
+  local core=false
+  if j.seen[h.k] then
+   for _,slot in ipairs(j.cells) do
+    if slot.k==h.k and not slot.leave and not slot.pool then core=true break end
+   end
+  end
+  if not core then return false end
+ end
+ if not (a and a.IsValid and a.ThingType==c.T.Npc and a.IsPlayerThing==false and not a.AtRoom
+  and not locked(a) and animal27(a,true) and num(a.Key)==h.k) then return false end
+ local id=num(a.ID)
+ if c.evict35[id] or (c.build and not (c.allowed36 and c.allowed36[id]==h.k)) then return false end
+ local t=c.map.Terrain:GetTerrain(h.k)
+ local l=c.map.Things:GetThingsAtGrid(h.k)
+ return t and t.IsWater==false and num(t.IsFloor)==0 and openPlot29(h.k) and not virtual(c,h.k)
+  and not at(c,h.k,c.T.Item) and not at(c,h.k,c.T.Building) and l and num(l.Count)==1
+  and num(l[0].ID)==id and num(at(c,h.k,c.T.Npc).ID)==id
+end
+local function qualified36(c,j,h,a)
+ local ok,v=pcall(enemy36,c,j,h,a)
+ return ok and v
+end
+local function threats36(c,j,p)
+ for _,v in ipairs(c.threats) do
+  if inside(j,v[1],v[2],8) then
+   local h={k=v.k,x=v[1],y=v[2]}
+   if not qualified36(c,j,h,v.a) then return false end
+   local r={h=h,id=num(v.a.ID),name=v.a.Race.Name,enemy=true}
+   p.animal[#p.animal+1]=r
+   p.npc36[h.k]=r
+  end
+ end
+ return true
+end
+local function landing36(c,j,x,y)
+ if inside(j,x,y,8) or (x>=c.o-7 and x<=c.o+129 and y>=c.o-7 and y<=c.o+129) then return end
+ local k=key(c,x,y)
+ if not free(c,k,x,y,"animal") or not openPlot29(k) or not ground[c.map.Terrain:GetTerrain(k).Name] then return end
+ local l=c.map.Things.m_lisNpcs
+ for i=0,num(l.Count)-1 do
+  local a=l[i]
+  if a and a.IsValid and c.g:KeyVaild(a.Key) then
+   local q=c.g:Key2P(a.Key)
+   if math.abs(x-num(q[0]))<=8 and math.abs(y-num(q[1]))<=8 then return end
+  end
+ end
+ for u=x-8,x+8 do for v=y-8,y+8 do
+  local b=key(c,u,v)
+  if b and (c.res[b] or at(c,b,c.T.Building) or virtual(c,b) or not openPlot29(b)) then return end
+ end end
+ return {k,x,y}
+end
+local function away36(c,j,r)
+ local prior=c.planned36[r.id]
+ if prior and prior.from==r.h.k then return prior.dest end
+ for i=4,16,4 do
+  for _,x in ipairs({i,c.n-1-i}) do for _,y in ipairs({i,c.n-1-i}) do
+   local near=false
+   for _,spot in ipairs(c.land36) do
+    if math.abs(x-spot[2])<=8 and math.abs(y-spot[3])<=8 then near=true break end
+   end
+   local d=not near and landing36(c,j,x,y)
+   if d then c.land36[#c.land36+1]=d c.proposed[d[1]]=true return d end
+  end end
+ end
+end
 local function check(c,j)
- j.obstacle=nil
+ j.obstacle=nil j.wet36=nil
  local T=c.T
  if c.grassOnly then
   if unsafe(c,j) then return nil,"敵對附近" end
@@ -429,13 +521,13 @@ local function check(c,j)
  end
  if same==#j.parts then return nil,"已有" end
  if same>0 then return nil,"部分已建" end
- if unsafe(c,j) then return nil,"敵對附近" end
- local plan={grass={},rock={},tree={},item={},water={},animal={}}
+ local plan={grass={},rock={},tree={},item={},water={},animal={},npc36={},shore=0}
+ if not threats36(c,j,plan) then return nil,"敵對附近" end
  local allowRock=c.rock and j.group~="wonders"
  local function add(a,h,t)
   if a.ThingType==T.Npc then
-   local v=plan.animal[#plan.animal]
-   if v and v.h.k==h.k and v.id==num(a.ID) and wild35(c,h,a) then return end
+   local v=plan.npc36[h.k]
+   if v and v.id==num(a.ID) and (v.enemy or wild35(c,h,a)) then return end
    return "人物動物"
   end
   if j.group=="wonders" and a.ThingType==T.Item and c.transplant then return "保護物品" end
@@ -465,15 +557,20 @@ local function check(c,j)
   local t=c.map.Terrain:GetTerrain(k)
   if not t or type(t.IsWater)~="boolean" then return nil,"地形未知" end
   if t.IsWater and not (h.pool and (t.Name=="ShallowWater" or t.Name=="LingWater")) then
-   if not canFill35(c,j,h,t) then return nil,"水域" end
-   plan.water[#plan.water+1]={h=h,name=t.Name}
+   local reason,keep=water36(c,j,h,t)
+   if reason then wetBlock36(j,h,t,reason) return nil,"水域" end
+   if keep then plan.shore=plan.shore+1
+   else plan.water[#plan.water+1]={h=h,name=t.Name} end
   end
   if (h.pool or j.unique and j.group=="wonders") and num(t.IsFloor)~=0 then return nil,"地板" end
   if virtual(c,k) or at(c,k,T.Building) then return nil,"建築藍圖" end
   local npc=at(c,k,T.Npc)
-  if npc then
+  if plan.npc36[k] then
+   if h.pool or not npc or num(npc.ID)~=plan.npc36[k].id then return nil,"人物動物" end
+  elseif npc then
    if not wild35(c,h,npc) then return nil,"人物動物" end
    plan.animal[#plan.animal+1]={h=h,id=num(npc.ID),name=npc.Race.Name}
+   plan.npc36[k]=plan.animal[#plan.animal]
   end
   if j.group=="wonders" and c.transplant then
    if at(c,k,T.Item) then return nil,"保護物品" end
@@ -519,9 +616,15 @@ local function check(c,j)
   if #plan.rock+#plan.grass==0 then return nil,"無需清理" end
   return plan
  end
- c.proposed={} c.spots=nil c.next={}
+ c.proposed={} c.spots=nil c.next={} c.land36={}
+ if c.transplant and not c.strict then
+  for _,v in pairs(c.planned36) do c.land36[#c.land36+1]=v.dest end
+ end
  for _,kind in ipairs({"animal","tree","item"}) do for _,r in ipairs(plan[kind]) do
-  r.dest=destination(c,j,kind,r.name)
+  if r.enemy then
+   r.dest=away36(c,j,r)
+   if not r.dest then return nil,"敵獸無安全落點" end
+  else r.dest=destination(c,j,kind,r.name) end
   if not r.dest then
    if kind=="animal" then return nil,"人物動物" end
    if kind=="tree" then
@@ -586,6 +689,7 @@ local function inc(c,why)
  c.reasons[why]=(c.reasons[why] or 0)+1
 end
 local function saveplan(c,j,p,why)
+ if why=="水域" and c.transplant then noteWater36(c,j) end
  local ob=j.obstacle
  if ob and not p and why~="使用中" then
   local prev=c.examples[ob.name]
@@ -615,7 +719,12 @@ local function saveplan(c,j,p,why)
     end
    end
    for _,v in ipairs(p.animal) do
-    c.wild35=c.wild35+1
+    if not v.enemy or not c.planned36[v.id] then c.wild35=c.wild35+1 end
+    if v.enemy then
+     if not c.planned36[v.id] then c.hostiles36=c.hostiles36+1 end
+     c.planned36[v.id]={from=v.h.k,dest=v.dest}
+     c.approve36[v.id]=v.h.k
+    end
     c.taken[v.dest[1]]=true
    end
   end
@@ -645,7 +754,8 @@ local function seek(c,w)
  if c.transplant and not pcall(onOpenPlot29,key(c,x,y)) then inc(c,"保護區未核實") return end
  local pool,queued={},{}
  local function add(a,b)
-  if a>=12 and b>=12 and a<=c.n-13 and b<=c.n-13 then
+  local edge=c.transplant and name=="Building_OuterWorld" and 11 or 12
+  if a>=edge and b>=edge and a<=c.n-1-edge and b<=c.n-1-edge then
    if queued[a*c.n+b] then return end
    if (a~=x or b~=y) and a+10>=c.o+1 and a-10<=c.o+121 and b+10>=c.o+1 and b-10<=c.o+121 then return end
    queued[a*c.n+b]=true
@@ -691,7 +801,12 @@ local function seek(c,w)
    end
   end
  end
- local wetSite,wetPlan
+ if c.transplant and name=="Building_OuterWorld" then
+  for i=11,c.n-12 do
+   add(i,11) add(11,i) add(i,c.n-12) add(c.n-12,i)
+  end
+ end
+ local wetSite,wetPlan,wetReason
  local seen,first,found,ob={},nil,nil,nil
  local reject={}
  for i,pos in ipairs(pool) do
@@ -726,11 +841,18 @@ local function seek(c,w)
       if c.res[q] or c.taken[q] then why="預留區" reject[u*c.n+v]=true break end
       if c.transplant then
        local t=c.map.Terrain:GetTerrain(q)
-       if t and t.IsWater and ordinary35[t.Name] and c.set35 then
-        -- Never level a wonder's 21x21 buffer. Only its actual core can be filled.
-        if not core then why="水域" break end
+       if t and t.IsWater then
+        -- Preserve water outside the actual core. Never reject a buffer just because the core would need a permit.
+        local h=j.cells[#j.cells]
+        local reason,keep=water36(c,j,h,t)
+        if reason then
+         wetBlock36(j,h,t,reason) why="水域"
+         if not ordinary35[t.Name] or h.leave then reject[u*c.n+v]=true end
+         break
+        end
+        if wetPlan and (#wetPlan.water==0 or not keep and #wetPlan.water==1) then why="已有較佳選址" break end
        elseif not t or t.IsWater~=false or num(t.IsFloor)~=0 or at(c,q,c.T.Item) or at(c,q,c.T.Building) or virtual(c,q) then
-        reject[u*c.n+v]=true why=(t and t.IsWater) and "水域" or "保護格" break
+        reject[u*c.n+v]=true why="保護格" break
        end
       end
      end
@@ -741,7 +863,7 @@ local function seek(c,w)
     local p
     budget35=budget35+441
     p,why=check(c,j)
-    if p and #p.water>0 then
+    if p and (#p.water>0 or p.shore>0) then
      if not wetPlan or #p.water<#wetPlan.water then wetSite=j wetPlan=p end
      why="水域"
     elseif p then
@@ -753,7 +875,7 @@ local function seek(c,w)
     if why=="人物動物" or why=="使用中" then found=found or j
     elseif c.transplant and j.obstacle and j.obstacle.token and why~="無安全落點" then reject[j.obstacle.token]=true end
    end
-   if not first then first=why ob=j.obstacle end
+   if not first then first=why ob=j.obstacle wetReason=j.wet36 end
   end
  end
  if wetSite then
@@ -762,10 +884,16 @@ local function seek(c,w)
   c.coords[#c.coords+1]=title.."("..a..","..b..")"
   if a~=x or b~=y then c.shift=c.shift+1 end
  elseif found then reserve(c,found) saveplan(c,found,nil,"人物動物")
- else saveplan(c,{obstacle=ob},nil,first or "無合適選址") end
+ else saveplan(c,{obstacle=ob,wet36=wetReason},nil,first or "無合適選址") end
 end
 local function scan(c)
  layouts(c)
+ c.foot36={}
+ if c.transplant then
+  for _,j in ipairs(c.fixed) do
+   for _,h in ipairs(j.cells) do if not h.pool then c.foot36[h.k]=true end end
+  end
+ end
  danger(c)
  local sites={{"LingShu","樹",15+c.o,106+c.o},{"Building_DiMu","碑",12,12},{"Building_OuterWorld","裂",c.n-13,12}}
  for _,w in ipairs(sites) do
@@ -778,6 +906,7 @@ local function scan(c)
  if c.scope=="all" or c.scope=="wonders" then
   for _,w in ipairs(sites) do c.now="選址 "..w[2] seek(c,w) coroutine.yield() end
  end
+ if c.transplant then danger(c) end
  local pending={}
  local function inspect(j,again)
   local q,p,why
@@ -807,7 +936,7 @@ local function scan(c)
   end
   pending=nextList
  end
- c.taken={} c.sw31={}
+ c.taken={} c.sw31={} c.planned36={}
 end
 local function move(c,r)
  local a=r.a
@@ -868,12 +997,15 @@ local function quarry(c,j,p)
  return true
 end
 -- One confirmed action per animal. Do not act on a different occupant or an occupied landing.
-local function relocate35(c,r)
+local function relocate35(c,j,r)
  local h=r.h
  local a=at(c,h.k,c.T.Npc)
  local d=r.dest
- if not wild35(c,h,a) or num(a.ID)~=r.id or a.Race.Name~=r.name then return false end
+ if not a or num(a.ID)~=r.id or a.Race.Name~=r.name then return false end
  c.proposed[d[1]]=nil
+ if r.enemy then
+  if not qualified36(c,j,h,a) or not landing36(c,j,d[2],d[3]) then return false end
+ elseif not wild35(c,h,a) then return false end
  if not openPlot29(d[1]) or not free(c,d[1],d[2],d[3],"animal") then return false end
  c.verify35={k=h.k,id=r.id,to=d[1],ticks=0,kind="移獸",x=h.x,y=h.y}
  a:SetPostion(d[1],false,true,false,true)
@@ -881,7 +1013,7 @@ local function relocate35(c,r)
 end
 local function fill35(c,j,h)
  local t=c.map.Terrain:GetTerrain(h.k)
- if not t or not canFill35(c,j,h,t) then return false end
+ if not t or (j.group=="wonders" and h.leave) or water36(c,j,h,t) then return false end
  c.verify35={k=h.k,ticks=0,kind="填水",x=h.x,y=h.y}
  c.permit35[h.k]=nil
  c.map.Terrain:SetTerrain(h.k,"Soil",true,nil,X.g_emThingDir.Down,-1,false)
@@ -1340,17 +1472,17 @@ local function summary(c)
  if c.scanned then
   out[#out+1]=(c.clear and "預檢可清 " or "預檢可建 ")..c.by.rooms.."院 "..c.by.wonders.."奇觀 "..c.by.outer.."組，已有"..c.had.." 待查"..c.wait
   out[#out+1]="預計清草"..c.est.grass..(c.transplant and " 移植" or " 移樹")..c.est.tree.." 搬物"..c.est.item..(c.rock and " 清岩"..c.est.rock or "")
-  if c.transplant and not c.build and c.est.tree>0 then
+  if c.transplant and not c.build and #c.notes36==0 and c.est.tree>0 then
    out[#out]=out[#out].."（含藥草"..c.plants.Healroot.." 銀杏"..c.plants.TreeGinkgo.." 巨松"..c.plants.TreePine_Big.."）"
   end
-  if c.transplant and not c.build and c.planted31+c.kept31+c.shift31+c.omit31>0 then
+  if c.transplant and not c.build and #c.notes36==0 and c.planted31+c.kept31+c.shift31+c.omit31>0 then
    out[#out+1]="預排 西南移植"..c.planted31.." 原位留"..c.kept31.." 移院"..c.shift31.." 省花瓶"..c.omit31
   end
   if c.transplant then
    if c.build then
     out[#out+1]="已填水"..c.filled35.." 移獸"..c.moved35.." 靈土清石"..c.preserved35
    else
-    out[#out+1]="預計填水"..c.wet35.."格"..(c.first35 or "").." 移獸"..c.wild35
+    out[#out+1]="預計填水"..c.wet35.."格"..(c.first35 or "").." 移獸"..c.wild35.."（敵獸"..c.hostiles36.."）"
     if not c.set35 then out[#out+1]="填水功能不可用，保留水域。" end
    end
   end
@@ -1364,7 +1496,8 @@ local function summary(c)
  for k,v in pairs(c.reasons) do reasons[#reasons+1]=k..v end
  table.sort(reasons)
  if #reasons>0 then out[#out+1]="略過首因 "..table.concat(reasons," ") end
- if c.scanned and not c.build then
+ for _,v in ipairs(c.notes36) do out[#out+1]=v end
+ if c.scanned and not c.build and #c.notes36==0 then
   local rank={}
   for _,e in pairs(c.examples) do rank[#rank+1]=e end
   table.sort(rank,function(a,b)
@@ -1465,11 +1598,12 @@ local function start(mode,scope)
   mgr=X.ThingMgr.Instance,grassOnly=mode=="grass23",build=mode=="grass23" or mode=="build" or mode=="clear23" or mode=="build23",rock=rock,clear=clear,empty=0,scope=scope,strict=false,res={},fixed={},work={},taken={},proposed={},reasons={},
   used={tree=0,item=0,grass=0,rock=0},est={tree=0,item=0,grass=0,rock=0},coords={},by={rooms=0,wonders=0,outer=0},
   ready=0,had=0,done=0,pieces=0,shift=0,wait=0,index=1,now="等待解除暫停"}
+ c.planned36={} c.approve36={} c.hostiles36=0 c.notes36={}
  c.water35={} c.wet35=0 c.wild35=0 c.moved35=0 c.filled35=0 c.preserved35=0 c.evict35={}
  if c.transplant then
   local ok,set=pcall(function() return c.map.Terrain.SetTerrain end)
   c.set35=ok and (type(set)=="function" or type(set)=="userdata")
-  if c.build and M.survey35 and M.survey35.map==map and M.survey35.n==n then c.permit35=M.survey35.water end
+  if c.build and M.survey35 and M.survey35.map==map and M.survey35.n==n then c.permit35=M.survey35.water c.allowed36=M.survey35.enemies end
  end
  M.survey35=nil
  if mode=="wild27" then
@@ -1622,7 +1756,7 @@ local function step(c)
   if coroutine.status(c.co)~="dead" then return end
   c.scanned=true c.co=nil
   if not c.build then
-   if c.transplant then M.survey35={map=c.map,n=c.n,water=c.water35} end
+   if c.transplant then M.survey35={map=c.map,n=c.n,water=c.water35,enemies=c.approve36} end
    return finish("驗收完成，未動工。")
   end
   if #c.work==0 then return finish(c.clear and "無可清區，未動工。" or "沒有待建區，未動工。") end
@@ -1652,7 +1786,7 @@ local function step(c)
  local p,why=check(c,j)
  if p and p.animal and #p.animal>0 then
   local r=p.animal[1]
-  if not c.evict35[r.id] and relocate35(c,r) then
+  if not c.evict35[r.id] and relocate35(c,j,r) then
    c.evict35[r.id]=true c.now="移獸 "..j.label return
   end
   p=nil why="人物動物"
@@ -1680,7 +1814,7 @@ local function step(c)
   j.retry=(j.retry or 0)+1
   c.work[#c.work+1]=j
   if #c.work-c.index<3 then c.delay=12 end
- elseif why~="已有" then inc(c,why) end
+ elseif why~="已有" then if why=="水域" and c.transplant then noteWater36(c,j) end inc(c,why) end
  c.index=c.index+1
 end
 function M:OnStep(dt)
