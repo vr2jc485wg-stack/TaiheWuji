@@ -1,0 +1,32 @@
+name: Publish TaiheWuji 0.9.20 once
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-taihe-0920.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.before == '7df5a3fc1b30de40bf2033857a5344fb69b9d1ad'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Verify tested tree and preserve prior releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/commits/7df5a3fc1b30de40bf2033857a5344fb69b9d1ad --jq '.tree.sha')" = '271615438bc67050b25d27aa23526e120640b492'
+          check_old() {
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/tags/$1 --jq '.tag_name')" = "$1"
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/ref/tags/$1 --jq '.object.sha')" = "$2"
+          }
+          check_old 0.9.17 87796e53fb8f23c43d4b7227203a03fde58f4039
+          check_old 0.9.18 f999c99731877fc3e4be16de047d565b86c2756d
+          check_old 0.9.19 36a4da30f26addf59185dce3e466e33d24b80274
+          gh release create 0.9.20 --repo vr2jc485wg-stack/TaiheWuji --target 7df5a3fc1b30de40bf2033857a5344fb69b9d1ad --title '太和仙宮 · 九劫試煉 0.9.20' --notes 'iPad 測試版，已通過離線模擬，實機待驗。請備份第 1 天的測試檔，用副本讀取。太和仙宮寶庫 → 開山護持 → ③三妖補回及查日期 → ④只查日期。D07A 代表讀值未確認，D07B 代表計數大於 1。先查驗三妖，仍有缺項才使用另行確認的手動補回。已嘗試的效果不重複，結果不明時請勿重按。' --latest
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/latest --jq '.tag_name')" = '0.9.20'
+          check_old 0.9.20 7df5a3fc1b30de40bf2033857a5344fb69b9d1ad
+          check_old 0.9.18 f999c99731877fc3e4be16de047d565b86c2756d
+          check_old 0.9.19 36a4da30f26addf59185dce3e466e33d24b80274
+          check_old 0.9.17 87796e53fb8f23c43d4b7227203a03fde58f4039
