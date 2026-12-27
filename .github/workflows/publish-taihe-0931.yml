@@ -1,0 +1,48 @@
+name: Publish TaiheWuji 0.9.31 once
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-taihe-0931.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.before == 'b31e4b645e478cf3a52edcc4a1a7ab1ab2572c3f'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish verified 0.9.31 and preserve previous releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/commits/b31e4b645e478cf3a52edcc4a1a7ab1ab2572c3f --jq '.tree.sha')" = '884f1b29aa0ca04f2375dc0a5930fa9ce2db2767'
+          check_release() {
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/tags/$1 --jq '.tag_name')" = "$1"
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/ref/tags/$1 --jq '.object.sha')" = "$2"
+          }
+          check_release 0.9.30 5d0cbba529ecc040336d45d4fd97d461949a2116
+          check_release 0.9.29 aac80fa23415cbbe75f06b7fdd661b076aeecdae
+          gh release create 0.9.31 --repo vr2jc485wg-stack/TaiheWuji --target b31e4b645e478cf3a52edcc4a1a7ab1ab2572c3f --title '太和仙宮 · 九劫試煉 0.9.31' --notes 'iPad 測試版。已通過離線模擬，尚待實機驗證。保留貨箱和殘骸，停用原搬箱操作。全宮預檢嘗試避讓室內空格、受阻花瓶及牆角，合資格移植優先採用西南空地。用搬箱中斷前已清場的五行八卦存檔副本，保留原檔。太和仙宮寶庫 → 仙宮營造 → ⑨智能清場及建造 → ②全宮／五行八卦清場 → ④預覽全宮。關窗解除暫停，再到智能清場及建造⑦看結果。無需再清場。全宮⑧會施工，可永久清草岩、移植、搬動一般物資和改變奇觀周邊地形。遇中斷勿存檔，讀回備份。' --latest
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/latest --jq '.tag_name')" = '0.9.31'
+          check_release 0.9.31 b31e4b645e478cf3a52edcc4a1a7ab1ab2572c3f
+          check_release 0.9.30 5d0cbba529ecc040336d45d4fd97d461949a2116
+          check_release 0.9.29 aac80fa23415cbbe75f06b7fdd661b076aeecdae
+      - name: Verify release download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api repos/vr2jc485wg-stack/TaiheWuji/zipball/0.9.31 > "$RUNNER_TEMP/mod.zip"
+          python3 - <<'PY'
+          import pathlib, os, zipfile, json
+          z=zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"mod.zip")
+          assert z.testzip() is None
+          files={p.split("/",1)[1]:z.read(p) for p in z.namelist() if not p.endswith("/")}
+          assert len(files)==122 and "0.9.31" in json.loads(files["Info.json"])["Desc"]
+          assert b"southwest31" in files["Scripts/TWJ_Smart22.lua"] and "保箱避讓" in files["Settings/MapStories/TWJ_Architect.xml"].decode()
+          import hashlib
+          for path,sha in {"Info.json":"4cdb4628c33e6f12dee510b6eaf5203d243935fa","README.md":"39b4c56a3d8bab026f9971a68d6515d7b99f2057","Scripts/TWJ_Smart22.lua":"cd7c7e6fc3b61d4dc22585260bf17ac6db7c2679","Settings/MapStories/TWJ_Architect.xml":"6bf9d224b9cabe7cbe0a1e6b0970bbfd67b30f65"}.items():
+              data=files[path]
+              assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==sha
+          PY
