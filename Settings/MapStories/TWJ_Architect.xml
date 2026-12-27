@@ -1,114 +1,10 @@
-﻿<Stories><List><Story Name="TWJ_Architect" Parent="BaseFillingStory"><DisplayName>仙宮營造</DisplayName><Desc>⑨智能清場及建造可驗收種子及選址。①至⑦沿用原圖固定位置。請先另存備份。</Desc><Kind>None</Kind><Selections><li><Display>掃描 48 院</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local built,placed,blocked,ready=0,0,{},0
-local function run()
- local X=CS.XiaWorld
- local g,mgr,map=X.GridMgr.Inst,X.ThingMgr.Instance,X.World.Instance.map
- local T=X.g_emThingType
- local dirs={X.g_emThingDir.Up,X.g_emThingDir.Right,X.g_emThingDir.Down,X.g_emThingDir.Left}
- local offset=math.floor((g.Size-121)/2)-1
- if offset&lt;0 or g.GridCount~=g.Size*g.Size then return "需至少123格方形地圖，沒有動工。" end
- local defs={{"Wall","Item_JadeBlock",3},{"Door","Item_JadeBlock",3},{"Bed","Item_DarksteelBlock",3},{"Building_SmallVase","Item_JadeBlock",3},{"Building_ItemShelf","Item_LingCrystalBlock",3},{"Door","Item_JadeBlock",2},{"MedicineTable","Item_DarksteelBlock",3},{"StreetLight","Item_JadeBlock",3},{"HandWorkTable","Item_DarksteelBlock",3},{"PuppetPlace",nil,3},{"Table","Item_DarksteelBlock",3},{"Door","Item_JadeBlock",4},{"Kitchen","Item_DarksteelBlock",3},{"CalligraphyTable","Item_DarksteelBlock",3},{"Building_Screen1","Item_JadeBlock",3},{"Building_BookShelf","Item_JadeBlock",3},{"GuzhengTable","Item_DarksteelBlock",3},{"GoTable","Item_DarksteelBlock",3},{"CageShelf","Item_DarksteelBlock",3},{"Wall","Item_LingCrystalBlock",3},{"Door","Item_LingCrystalBlock",3},{"Building_MagicCushion","Item_LingCrystalBlock",3},{"StreetLight","Item_LingCrystalBlock",3},{"Building_BookShelf","Item_LingCrystalBlock",3},{"Building_SmallVase","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_LingCrystalBlock",3},{"FengShui","Item_DarksteelBlock",3},{"StoneMaker","Item_DarksteelBlock",3},{"Door","Item_LingCrystalBlock",1},{"RefiningCushion","Item_DarksteelBlock",3},{"DanStove","Item_DarksteelBlock",3},{"Building_SacrificialTable","Item_DarksteelBlock",3},{"Building_BookShelf_CangJing","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_JadeBlock",3},{"Wall","Item_DarksteelBlock",3},{"Door","Item_DarksteelBlock",4},{"CalligraphyTable","Item_RoughWoodBlock",3},{"Building_SmallVase","Item_DarksteelBlock",3}}
- local rooms={{30,47,7,7,1,2,3,0,3,1,4,3,5,4,4,2,4,4,4,4,5,1,1,5,5,1},{24,47,5,7,1,6,4,3,7,2,4,4,3,4,5,1,1},{26,100,7,7,1,2,3,0,5,1,3,5,1,5,5,3,3,5,3,5,5,5,3,5,5,5,8,1,1,8,5,1},{78,26,9,7,1,6,8,3,9,2,4,9,5,4,4,1,4,4,7,4,10,2,1,10,4,1,10,6,1},{21,26,9,7,1,2,4,0,11,2,3,11,6,3,4,1,4,4,7,4,8,1,1,8,7,1,4,1,5,4,7,5},{12,26,7,7,1,12,0,3,13,3,3,4,2,4,4,5,4,8,1,1},{89,100,7,7,1,6,6,3,14,2,4,14,5,4,4,3,4,4,4,3,5,1,1,5,4,1},{39,47,9,7,1,2,4,0,11,4,3,4,3,4,4,5,4,5,1,4,5,7,4,8,1,1,8,7,1},{7,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{18,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{29,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{58,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{88,55,11,9,1,2,5,0,8,1,7,8,9,7,17,3,6,17,8,6,18,3,4,18,8,4,19,3,2,19,8,2,4,1,5,4,9,5,4,2,3,4,8,3},{67,34,15,15,20,21,7,0,22,7,7,5,7,9,23,1,1,24,1,2,24,1,3,23,1,4,24,1,5,24,1,9,23,1,10,24,1,11,24,1,12,23,1,13,24,2,1,23,2,2,25,2,3,25,2,4,26,2,5,26,2,9,25,2,10,25,2,11,23,2,12,24,2,13,24,3,1,25,3,2,25,3,12,24,3,13,23,4,1,25,4,2,25,4,12,23,4,13,24,5,1,26,5,2,26,5,12,24,5,13,24,9,1,26,9,2,26,9,12,24,9,13,23,10,1,25,10,2,25,10,12,23,10,13,24,11,1,25,11,2,25,11,12,24,11,13,24,12,1,23,12,2,25,12,3,25,12,4,26,12,5,26,12,9,25,12,10,25,12,11,23,12,12,24,12,13,23,13,1,24,13,2,24,13,3,23,13,4,24,13,5,24,13,9,23,13,10,24,13,11,24,13,12,23,13,13},{42,35,9,9,1,2,4,0,27,4,4,4,2,4,4,5,4,8,1,1,8,7,1,4,1,7,4,7,7,4,1,2,4,7,2},{32,26,9,7,1,2,4,0,3,1,2,3,1,5,3,3,2,3,3,5,3,5,2,3,5,5,3,7,2,3,7,5,4,1,3,4,7,3},{68,26,9,7,1,6,8,3,9,2,4,28,5,4,4,1,4,4,7,4},{89,26,7,7,20,29,3,6,5,1,5,5,5,5,25,1,1,25,5,1,25,1,2,25,5,2},{84,35,9,11,1,6,8,5,30,4,5,4,2,5,4,6,5,8,1,2,8,7,2},{95,35,9,11,1,6,8,5,31,3,5,4,1,5,4,6,5,8,1,2,8,7,2,4,1,1,4,7,1,4,1,9,4,7,9,4,1,8,4,7,8},{38,55,11,9,1,2,5,0,32,5,5,4,3,5,4,7,5,8,1,1,8,9,1,4,1,7,4,9,7,4,1,2,4,9,2,4,1,6,4,9,6},{24,55,11,9,1,2,5,0,3,2,5,3,8,5,4,3,5,4,7,5,11,5,3,8,1,1,8,9,1,4,1,7,4,9,7,4,1,2,4,9,2,4,1,6,4,9,6},{18,35,11,11,20,21,5,0,5,2,3,5,2,7,5,4,3,5,4,7,5,6,3,5,6,7,5,8,3,5,8,7,8,1,1,8,9,1,25,1,9,25,9,9,25,1,2,25,9,2,25,1,8,25,9,8,25,2,1,25,8,1,25,2,9,25,8,9},{30,35,11,11,20,21,5,0,8,1,1,33,1,3,33,1,5,33,1,7,33,1,9,33,2,3,33,2,5,33,2,7,33,2,9,33,3,3,33,3,5,33,3,7,33,3,9,33,4,3,33,4,5,33,4,7,33,4,9,33,6,3,33,6,5,33,6,7,33,6,9,33,7,3,33,7,5,33,7,7,33,7,9,33,8,3,33,8,5,33,8,7,33,8,9,8,9,1,33,9,3,33,9,5,33,9,7,33,9,9},{7,35,9,9,20,29,4,8,5,1,2,5,1,5,5,3,2,5,3,5,5,5,2,5,5,5,5,7,2,5,7,5,8,1,7,8,7,7},{107,35,9,9,20,29,4,8,5,1,2,5,1,5,5,3,2,5,3,5,5,5,2,5,5,5,5,7,2,5,7,5,8,1,7,8,7,7},{7,48,15,15,20,21,7,0,5,3,4,5,3,10,5,5,4,5,5,10,5,9,4,5,9,10,5,11,4,5,11,10,34,4,2,34,10,2,8,1,7,8,13,7,25,1,1,25,13,1,25,1,13,25,13,13,25,1,2,25,13,2,25,1,12,25,13,12,25,2,1,25,12,1,25,2,13,25,12,13,25,1,3,25,13,3,25,1,11,25,13,11,25,3,1,25,11,1,25,3,13,25,11,13,25,1,4,25,13,4,25,1,10,25,13,10,25,4,1,25,10,1,25,4,13,25,10,13},{101,48,15,15,20,29,7,14,5,2,3,5,2,6,5,2,9,5,2,12,5,4,3,5,4,6,5,4,9,5,4,12,5,6,3,5,6,6,5,6,9,5,6,12,5,8,3,5,8,6,5,8,9,5,8,12,5,10,3,5,10,6,5,10,9,5,10,12,5,12,3,5,12,6,5,12,9,5,12,12,8,1,1,8,13,1,25,1,13,25,13,13,25,1,2,25,13,2,25,1,12,25,13,12,25,2,1,25,12,1,25,2,13,25,12,13,25,1,3,25,13,3,25,1,11,25,13,11},{74,55,11,9,20,21,5,0,22,5,4,8,1,1,8,9,1,15,2,6,15,7,6,25,1,7,25,9,7,25,1,2,25,9,2,25,1,6,25,9,6,25,2,1,25,8,1},{51,50,21,13,20,21,10,0,22,10,8,15,7,10,15,12,10,34,6,2,34,14,2,8,2,2,8,2,6,8,2,10,8,18,2,8,18,6,8,18,10,5,5,5,5,5,8,5,15,5,5,15,8,25,1,1,25,19,1,25,1,11,25,19,11,25,1,2,25,19,2,25,1,10,25,19,10,25,2,1,25,18,1,25,2,11,25,18,11,25,1,3,25,19,3,25,1,9,25,19,9,25,3,1,25,17,1,25,3,11,25,17,11,25,1,4,25,19,4,25,1,8,25,19,8,25,4,1,25,16,1,25,4,11,25,16,11,25,1,5,25,19,5,25,1,7,25,19,7},{28,111,9,9,20,21,4,0,5,1,5,5,7,5,5,1,3,5,7,3,8,1,1,8,7,1,15,3,7,25,1,7,25,7,7,25,1,2,25,7,2},{39,111,9,9,20,21,4,0,5,1,5,5,7,5,5,1,3,5,7,3,8,1,1,8,7,1,15,3,7,25,1,7,25,7,7,25,1,2,25,7,2},{36,100,9,9,20,21,4,0,5,1,5,5,7,5,5,1,3,5,7,3,8,1,1,8,7,1,15,3,7,25,1,7,25,7,7,25,1,2,25,7,2},{78,100,9,9,20,21,4,0,22,4,4,5,1,4,5,7,4,8,1,1,8,7,1,15,3,7,25,1,7,25,7,7,25,1,2,25,7,2,25,1,6,25,7,6},{75,111,9,9,20,21,4,0,22,4,4,5,1,4,5,7,4,8,1,1,8,7,1,15,3,7,25,1,7,25,7,7,25,1,2,25,7,2,25,1,6,25,7,6},{86,111,9,9,20,21,4,0,22,4,4,5,1,4,5,7,4,8,1,1,8,7,1,15,3,7,25,1,7,25,7,7,25,1,2,25,7,2,25,1,6,25,7,6},{11,69,13,13,20,21,6,0,5,5,8,5,6,8,5,7,8,5,4,6,5,8,6,5,4,5,5,8,5,5,7,4,5,5,4,25,1,1,25,11,1,25,1,11,25,11,11,25,1,2,25,11,2,25,1,10,25,11,10,25,2,1,25,10,1,25,2,11,25,10,11,25,1,3,25,11,3,25,1,9,25,11,9,25,3,1,25,9,1,25,3,11,25,9,11},{33,69,13,13,20,21,6,0,5,5,8,5,6,8,5,7,8,5,4,6,5,8,6,5,4,5,5,8,5,5,7,4,5,5,4,25,1,1,25,11,1,25,1,11,25,11,11,25,1,2,25,11,2,25,1,10,25,11,10,25,2,1,25,10,1,25,2,11,25,10,11,25,1,3,25,11,3,25,1,9,25,11,9,25,3,1,25,9,1,25,3,11,25,9,11},{55,69,13,13,20,21,6,0,5,5,8,5,6,8,5,7,8,5,4,6,5,8,6,5,4,5,5,8,5,5,7,4,5,5,4,25,1,1,25,11,1,25,1,11,25,11,11,25,1,2,25,11,2,25,1,10,25,11,10,25,2,1,25,10,1,25,2,11,25,10,11,25,1,3,25,11,3,25,1,9,25,11,9,25,3,1,25,9,1,25,3,11,25,9,11},{77,69,13,13,20,21,6,0,5,5,8,5,6,8,5,7,8,5,4,6,5,8,6,5,4,5,5,8,5,5,7,4,5,5,4,25,1,1,25,11,1,25,1,11,25,11,11,25,1,2,25,11,2,25,1,10,25,11,10,25,2,1,25,10,1,25,2,11,25,10,11,25,1,3,25,11,3,25,1,9,25,11,9,25,3,1,25,9,1,25,3,11,25,9,11},{99,69,13,13,20,21,6,0,5,5,8,5,6,8,5,7,8,5,4,6,5,8,6,5,4,5,5,8,5,5,7,4,5,5,4,25,1,1,25,11,1,25,1,11,25,11,11,25,1,2,25,11,2,25,1,10,25,11,10,25,2,1,25,10,1,25,2,11,25,10,11,25,1,3,25,11,3,25,1,9,25,11,9,25,3,1,25,9,1,25,3,11,25,9,11},{51,95,21,21,20,21,10,0,22,10,16,5,9,15,5,9,16,5,9,17,5,10,17,5,11,15,5,11,16,5,11,17,22,4,10,5,3,9,5,3,10,5,3,11,5,4,11,5,5,9,5,5,10,5,5,11,22,16,10,5,15,9,5,15,10,5,15,11,5,16,11,5,17,9,5,17,10,5,17,11,22,10,10,5,9,9,5,9,10,5,9,11,5,10,11,5,11,9,5,11,10,5,11,11,22,10,4,5,9,3,5,9,4,5,9,5,5,10,5,5,11,3,5,11,4,5,11,5,25,1,1,25,19,1,25,1,19,25,19,19,25,1,2,25,19,2,25,1,18,25,19,18,25,2,1,25,18,1,25,2,19,25,18,19,25,1,3,25,19,3,25,1,17,25,19,17,25,3,1,25,17,1,25,3,19,25,17,19,25,1,4,25,19,4,25,1,16,25,19,16,25,4,1,25,16,1,25,4,19,25,16,19,25,1,5,25,19,5,25,1,15,25,19,15,25,5,1,25,15,1,25,5,19,25,15,19,25,1,6,25,19,6,25,1,14,25,19,14,25,6,1,25,14,1},{40,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{73,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{84,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{95,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{106,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{98,26,9,7,1,2,4,0,3,1,2,3,1,5,3,3,2,3,3,5,3,5,2,3,5,5,3,7,2,3,7,5,4,1,3,4,7,3}}
- local counts,order={},{}
- local first,trial=nil,nil
- local id,reason,where
- local function block(kind,x,y,detail)
-  if not reason then
-   reason=kind
-   where="("..(x+offset)..","..(y+offset)..")"..(detail or "")
-  end
-  return nil
- end
- local function key(x,y)
-  local k=g:P2Key(x+offset,y+offset)
-  if not g:KeyVaild(k) then return block("格號",x,y) end
-  local p=g:Key2P(k)
-  if p[0]==x+offset and p[1]==y+offset then return k end
-  local ok,same=pcall(function()return p[0]+0==x+offset and p[1]+0==y+offset end)
-  return block(ok and same and "座標格式" or "座標不符",x,y)
- end
- local function pathReason(k)
-  -- Preserve the live placement guard. The second read is diagnostic only.
-  local ok,normal=pcall(function()return map:CheckGridWalkAble(k,false) end)
-  if not ok or type(normal)~="boolean" then return "通行未核實" end
-  if normal then return "僅迷霧通行檢查受阻" end
-  return "兩種通行均受阻"
- end
- local function check(x,y,pool)
-  local k=key(x,y)
-  if not k then return false end
-  local t=map.Terrain:GetTerrain(k)
-  if not t then return block("地形未讀",x,y) end
-  if pool and t.IsFloor==1 then return block("池內鋪地",x,y) end
-  if t.IsWater then
-   if not pool or (t.Name~="ShallowWater" and t.Name~="LingWater") then return block("水域",x,y) end
-  elseif not map:CheckGridWalkAble(k,true) then return block(pathReason(k),x,y) end
-  for _,ty in ipairs({T.Building,T.Plant,T.Item,T.Npc}) do
-   local a=map.Things:GetThingAtGrid(k,ty)
-   if a then
-    if ty==T.Plant then
-     local ok,n=pcall(function()return a.def.Name end)
-     return block(ok and n=="Grass" and "草" or "其他植物",x,y)
-    end
-    return block(ty==T.Building and "建築" or ty==T.Item and "物品" or "人物動物",x,y)
-   end
-  end
-  local v=map.Things:GetVirtualBuildings(k)
-  if not v or v.Count==0 then return true end
-  local ok,n=pcall(function()return v.Count+0 end)
-  return block(ok and n==0 and "藍圖計數格式" or ok and n&gt;0 and "施工藍圖" or "藍圖未讀",x,y)
- end
- local function plan(r)
-  local x,y,w,h,wall,door,dx,dy=(table.unpack or unpack)(r,1,8)
-  local out={}
-  local function add(i,u,v)
-   local a=defs[i]
-   out[#out+1]={key(x+u,y+v),a[1],a[2],dirs[a[3]]}
-  end
-  local dir=defs[door][3]
-  if not check(x+dx+(dir==2 and 1 or dir==4 and -1 or 0),y+dy+(dir==1 and 1 or 0)-(dir==3 and 1 or 0)) then return nil end
-  for u=0,w-1 do for v=0,h-1 do
-   if not check(x+u,y+v,r==rooms[37] and math.abs(u-6)&lt;=1 and math.abs(v-6)&lt;=1) then return nil end
-   if u==dx and v==dy then add(door,u,v)
-   elseif u==0 or v==0 or u==w-1 or v==h-1 then add(wall,u,v) end
-  end end
-  for j=9,#r,3 do add(r[j],r[j+1],r[j+2]) end
-  for _,a in ipairs(out) do
-   if not mgr:GetDef(T.Building,a[2],false) then return block("建築定義",x,y,a[2]) end
-   if a[3] and not mgr:GetDef(T.Item,a[3],false) then return block("材料定義",x,y,a[3]) end
-  end
-  return out
- end
- for i,r in ipairs(rooms) do
-  id=(i&gt;42 and i+1 or i)
-  reason,where=nil,nil
-  local out=plan(r)
-  if out then
-   ready=ready+1
-  else
-   reason=reason or "未確認"
-   if not counts[reason] then order[#order+1]=reason counts[reason]=0 end
-   counts[reason]=counts[reason]+1
-   local line="#"..id.." "..reason..(where or "")
-   first=first or line
-   if id==15 then trial=line end
-  end
- end
- local rows={"可建"..ready.."間，略過"..(#rooms-ready).."間。西南原點 "..(offset+1).."。"}
- if first then
-  local labels={}
-  for _,kind in ipairs(order) do labels[#labels+1]=kind.."×"..counts[kind] end
-  rows[#rows+1]="每院首因 "..table.concat(labels,"、")
-  rows[#rows+1]="首處 "..first
- end
- if first~=trial or not trial then rows[#rows+1]=trial or "#15 演算閣可建" end
- rows[#rows+1]="全圖座標。只掃描，未施工。"
- return table.concat(rows,"\n")
-end
-local ok,msg=pcall(run)
-local result19=ok and msg or "掃描中斷，未施工。請保留此畫面。"
-if not pcall(function() me:ShowMsgBox(result19,"掃描 48 院") end) then me:TriggerStory("TWJ19_NoResult") end
-end</OKResult></li><li><Display>試建演算閣</Display><OKResult>me:TriggerStory("TWJ_Trial")</OKResult></li><li><Display>速建 48 院</Display><OKResult>me:TriggerStory("TWJ_All")</OKResult></li><li><Display>解鎖建築</Display><OKResult>me:TriggerStory("TWJ_Unlock")</OKResult></li><li><Display>三大奇觀</Display><OKResult>me:TriggerStory("TWJ_Wonders")</OKResult></li><li><Display>城防與庭園</Display><OKResult>me:TriggerStory("TWJ_Outer")</OKResult></li><li><Display>金蓮池</Display><OKResult>me:TriggerStory("TWJ_Pool")</OKResult></li><li><Display>取消</Display><OKResult>do end</OKResult></li><li><Display>智能清場及建造</Display><OKResult>me:TriggerStory("TWJ_Smart22")</OKResult></li></Selections></Story><Story Name="TWJ_Trial" Parent="BaseFillingStory"><DisplayName>確認施工</DisplayName><Desc>在地圖中央直接生成完工建築，不扣材料。原地無撤回，受阻房間整間略過。請先備份。</Desc><Kind>None</Kind><Selections><li><Display>取消</Display><OKResult>do end</OKResult></li><li><Display>確認試建一間</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+﻿<Stories><List><Story Name="TWJ_Architect" Parent="BaseFillingStory"><DisplayName>仙宮營造</DisplayName><Desc>先備份。①預覽後用②清場，③預覽後用④建造。關窗並解除暫停，按⑤查看結果。</Desc><Kind>None</Kind><Selections><li><Display>預覽清場（揭霧，不刪除）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("wild27","deep29") end)
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>清植物及貨箱…</Display><OKResult>me:TriggerStory("TWJ_Clear34")</OKResult></li><li><Display>預覽全宮（不建造）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("survey23","all") end)
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>建造全宮…</Display><OKResult>me:TriggerStory("TWJ_Build34")</OKResult></li><li><Display>查看進度及結果</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("status","") end)
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>更多功能及停止</Display><OKResult>me:TriggerStory("TWJ_More34")</OKResult></li><li><Display>關閉</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Trial" Parent="BaseFillingStory"><DisplayName>確認施工</DisplayName><Desc>在地圖中央直接生成完工建築，不扣材料。原地無撤回，受阻房間整間略過。請先備份。</Desc><Kind>None</Kind><Selections><li><Display>取消</Display><OKResult>do end</OKResult></li><li><Display>確認試建一間</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local built,placed,blocked,ready=0,0,{},0
 local function run()
  local X=CS.XiaWorld
@@ -3220,25 +3116,7 @@ end</OKResult></li><li><Display>停止續接／取消預約</Display><OKResult>i
 local ok,s=pcall(function()return GameMain:GetMod("TWJ_GoldWeather16",true):Button("stop")end)
 local result19=ok and s or "未載入護丹介面，請查模組版本。"
 if not pcall(function() me:ShowMsgBox(result19,"停止續接／取消預約") end) then me:TriggerStory("TWJ19_NoResult") end
-end</OKResult></li><li><Display>返回聚靈與護丹</Display><OKResult>me:TriggerStory("TWJ_Read")</OKResult></li></Selections></Story><Story Name="TWJ_Smart22" Parent="BaseFillingStory"><DisplayName>智能清場及建造</DisplayName><Desc>②五行八卦可清山。開局手填，大型平原、無古代遺物。先驗收實際地圖。確認後解除暫停，⑦查進度及結果。</Desc><Kind>None</Kind><Selections><li><Display>種子驗收（只讀全圖）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("preview","all") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>全宮／五行八卦清場</Display><OKResult>me:TriggerStory("TWJ_Smart22_all")</OKResult></li><li><Display>試建第 15 院</Display><OKResult>me:TriggerStory("TWJ_Smart22_trial")</OKResult></li><li><Display>只建 48 院</Display><OKResult>me:TriggerStory("TWJ_Smart22_rooms")</OKResult></li><li><Display>只建三大奇觀</Display><OKResult>me:TriggerStory("TWJ_Smart22_wonders")</OKResult></li><li><Display>只建城防及庭園</Display><OKResult>me:TriggerStory("TWJ_Smart22_outer")</OKResult></li><li><Display>查進度及結果</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("status","") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>停止後續施工</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("stop","") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>返回仙宮營造</Display><OKResult>me:TriggerStory("TWJ_Architect")</OKResult></li></Selections></Story><Story Name="TWJ_Smart22_all" Parent="BaseFillingStory"><DisplayName>全宮／五行八卦清場</DisplayName><Desc>先備份。⑨施工區內⑤預覽、⑥永久清植物及貨箱。回此頁④預覽全宮，⑧施工。院址嘗試避讓最多五格。⑦⑧永久清草岩，②⑧可能移動物資、揭霧及改變奇觀地形。</Desc><Kind>None</Kind><Selections><li><Display>只預覽，不動工</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("preview","all") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>確認一鍵清場並建造</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("build","all") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Smart22")</OKResult></li><li><Display>預覽全宮（保箱避讓，不施工）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("survey23","all") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>預覽只清場（不建造）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("survey23","grounds") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>正殿查礦及清場（另選）</Display><OKResult>me:TriggerStory("TWJ_Smart22_hall26")</OKResult></li><li><Display>一鍵清草清岩（不建造）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("clear23","grounds") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>保箱避讓，清草清岩並建造全宮</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("build23","all") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>施工區清場（植物、貨箱、礦岩）</Display><OKResult>me:TriggerStory("TWJ_Smart22_wild27")</OKResult></li></Selections></Story><Story Name="TWJ_Smart22_trial" Parent="BaseFillingStory"><DisplayName>試建第 15 院</DisplayName><Desc>只用測試檔副本。確認後會揭霧、清野草、移樹及搬物，再建可施工區。受阻區略過。</Desc><Kind>None</Kind><Selections><li><Display>只預覽，不動工</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+end</OKResult></li><li><Display>返回聚靈與護丹</Display><OKResult>me:TriggerStory("TWJ_Read")</OKResult></li></Selections></Story><Story Name="TWJ_Smart22_trial" Parent="BaseFillingStory"><DisplayName>試建第 15 院</DisplayName><Desc>只用測試檔副本。確認後會揭霧、清野草、移樹及搬物，再建可施工區。受阻區略過。</Desc><Kind>None</Kind><Selections><li><Display>只預覽，不動工</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("preview","trial") end)
 if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>確認一鍵清場並建造</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("build","trial") end)
@@ -3260,20 +3138,140 @@ if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:Sho
 local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("jade26","mark") end)
 if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>只清太和正殿草岩</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("clear23","hall") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Smart22_all")</OKResult></li></Selections></Story><Story Name="TWJ_Smart22_wild27" Parent="BaseFillingStory"><DisplayName>施工區清場</DisplayName><Desc>先備份。⑤預覽，⑦明細。⑥永久清施工區普通植物（含歸屬及發光標記），原地刪除核實過的陳舊貨箱，不搬箱。⑧是另一模式，移野獸、清礦岩及野生植物，保留箱。均不掉物、不建造。</Desc><Kind>None</Kind><Selections><li><Display>揭霧並預覽（不清場）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Smart22_all")</OKResult></li></Selections></Story><Story Name="TWJ_Clear34" Parent="BaseFillingStory"><DisplayName>清植物及貨箱</DisplayName><Desc>只清除①預覽內的植物和陳舊貨箱，含有歸屬或發光標記的普通植物。永久刪除，不掉物、不建造。保留弟子和物資。</Desc><Kind>None</Kind><Selections><li><Display>返回，不清除</Display><OKResult>me:TriggerStory("TWJ_Architect")</OKResult></li><li><Display>查看清場明細（再按翻頁）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("wild27","details29") end)
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>確認永久清除植物及貨箱</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("wild27","direct33") end)
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li></Selections></Story><Story Name="TWJ_Build34" Parent="BaseFillingStory"><DisplayName>建造全宮</DisplayName><Desc>請先備份並查看③預覽結果。施工會清草岩、移植、搬物及揭霧，奇觀可能永久改變地形。保留貨箱，受阻時嘗試避讓。</Desc><Kind>None</Kind><Selections><li><Display>返回，不建造</Display><OKResult>me:TriggerStory("TWJ_Architect")</OKResult></li><li><Display>確認建造全宮</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("build23","all") end)
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li></Selections></Story><Story Name="TWJ_More34" Parent="BaseFillingStory"><DisplayName>更多功能</DisplayName><Desc>停止只會取消後續操作，已完成的部分仍會保留。</Desc><Kind>None</Kind><Selections><li><Display>停止目前工作</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("stop","") end)
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>保留貨箱，清草木及礦岩…</Display><OKResult>me:TriggerStory("TWJ_Keep34")</OKResult></li><li><Display>其他清場及採礦</Display><OKResult>me:TriggerStory("TWJ_Smart22_all")</OKResult></li><li><Display>種子驗收及分區建造</Display><OKResult>me:TriggerStory("TWJ_Smart22")</OKResult></li><li><Display>原圖固定位置及解鎖</Display><OKResult>me:TriggerStory("TWJ_Classic34")</OKResult></li><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Architect")</OKResult></li></Selections></Story><Story Name="TWJ_Keep34" Parent="BaseFillingStory"><DisplayName>保箱清場</DisplayName><Desc>保留貨箱，移走野獸，永久清除預覽內的野生植物、岩石及礦石，不掉物、不建造。需先在這一頁預覽。</Desc><Kind>None</Kind><Selections><li><Display>預覽保箱清場（揭霧）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("wild27","keepPreview34") end)
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>確認保箱清場（永久清礦）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("wild27","keep30") end)
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_More34")</OKResult></li></Selections></Story><Story Name="TWJ_Smart22_all" Parent="BaseFillingStory"><DisplayName>其他清場及採礦</DisplayName><Desc>只處理選定類別，不建造。確認前先備份，清草及清岩不可復原。</Desc><Kind>None</Kind><Selections><li><Display>預覽清草及清岩</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("survey23","grounds") end)
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>永久清草及清岩</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("clear23","grounds") end)
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>只清野草（保留山體）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("grass23","grounds") end)
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>正殿查礦及清場</Display><OKResult>me:TriggerStory("TWJ_Smart22_hall26")</OKResult></li><li><Display>動植物及正殿玉岩</Display><OKResult>me:TriggerStory("TWJ_Smart22_wild27")</OKResult></li><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_More34")</OKResult></li></Selections></Story><Story Name="TWJ_Smart22_wild27" Parent="BaseFillingStory"><DisplayName>動植物及正殿玉岩</DisplayName><Desc>①先預覽。②移走野獸，永久清除指定野生植物及正殿玉岩，保留貨箱，不建造。</Desc><Kind>None</Kind><Selections><li><Display>揭霧並預覽（不清場）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("wild27","reveal") end)
 if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>確認清場（含巨銀杏及正殿玉岩）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("wild27","confirm") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>只清野草（保留山體）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("grass23","grounds") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Smart22_all")</OKResult></li><li><Display>預覽施工區（⑥及⑧清單）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("wild27","deep29") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>永久清植物及貨箱（不搬箱）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("wild27","direct33") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>擴大清場明細（再按翻頁）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("wild27","details29") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>確認清場（保留貨箱，永久清礦）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("wild27","keep30") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>已停用（原只搬貨箱）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("wild27","box30") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li></Selections></Story></List></Stories>
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Smart22_all")</OKResult></li></Selections></Story><Story Name="TWJ_Smart22" Parent="BaseFillingStory"><DisplayName>種子驗收及分區建造</DisplayName><Desc>①僅驗收。②至⑤可分區預覽。⑥沿用原版智能建造，不使用清山避讓。</Desc><Kind>None</Kind><Selections><li><Display>種子驗收（只讀全圖）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("preview","all") end)
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>試建第 15 院</Display><OKResult>me:TriggerStory("TWJ_Smart22_trial")</OKResult></li><li><Display>只建 48 院</Display><OKResult>me:TriggerStory("TWJ_Smart22_rooms")</OKResult></li><li><Display>只建三大奇觀</Display><OKResult>me:TriggerStory("TWJ_Smart22_wonders")</OKResult></li><li><Display>只建城防及庭園</Display><OKResult>me:TriggerStory("TWJ_Smart22_outer")</OKResult></li><li><Display>全宮建造（不清山）…</Display><OKResult>me:TriggerStory("TWJ_Basic34")</OKResult></li><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_More34")</OKResult></li></Selections></Story><Story Name="TWJ_Basic34" Parent="BaseFillingStory"><DisplayName>全宮建造（不清山）</DisplayName><Desc>先用上一頁「種子驗收」預覽。確認後會揭霧、清草、移樹、搬物及建造。奇觀可能永久改變地形。</Desc><Kind>None</Kind><Selections><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Smart22")</OKResult></li><li><Display>確認一鍵清場並建造</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("build","all") end)
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li></Selections></Story><Story Name="TWJ_Classic34" Parent="BaseFillingStory"><DisplayName>原圖固定位置及解鎖</DisplayName><Desc>沿用原圖位置，不會自動避讓。請先備份。</Desc><Kind>None</Kind><Selections><li><Display>掃描 48 院</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local built,placed,blocked,ready=0,0,{},0
+local function run()
+ local X=CS.XiaWorld
+ local g,mgr,map=X.GridMgr.Inst,X.ThingMgr.Instance,X.World.Instance.map
+ local T=X.g_emThingType
+ local dirs={X.g_emThingDir.Up,X.g_emThingDir.Right,X.g_emThingDir.Down,X.g_emThingDir.Left}
+ local offset=math.floor((g.Size-121)/2)-1
+ if offset&lt;0 or g.GridCount~=g.Size*g.Size then return "需至少123格方形地圖，沒有動工。" end
+ local defs={{"Wall","Item_JadeBlock",3},{"Door","Item_JadeBlock",3},{"Bed","Item_DarksteelBlock",3},{"Building_SmallVase","Item_JadeBlock",3},{"Building_ItemShelf","Item_LingCrystalBlock",3},{"Door","Item_JadeBlock",2},{"MedicineTable","Item_DarksteelBlock",3},{"StreetLight","Item_JadeBlock",3},{"HandWorkTable","Item_DarksteelBlock",3},{"PuppetPlace",nil,3},{"Table","Item_DarksteelBlock",3},{"Door","Item_JadeBlock",4},{"Kitchen","Item_DarksteelBlock",3},{"CalligraphyTable","Item_DarksteelBlock",3},{"Building_Screen1","Item_JadeBlock",3},{"Building_BookShelf","Item_JadeBlock",3},{"GuzhengTable","Item_DarksteelBlock",3},{"GoTable","Item_DarksteelBlock",3},{"CageShelf","Item_DarksteelBlock",3},{"Wall","Item_LingCrystalBlock",3},{"Door","Item_LingCrystalBlock",3},{"Building_MagicCushion","Item_LingCrystalBlock",3},{"StreetLight","Item_LingCrystalBlock",3},{"Building_BookShelf","Item_LingCrystalBlock",3},{"Building_SmallVase","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_LingCrystalBlock",3},{"FengShui","Item_DarksteelBlock",3},{"StoneMaker","Item_DarksteelBlock",3},{"Door","Item_LingCrystalBlock",1},{"RefiningCushion","Item_DarksteelBlock",3},{"DanStove","Item_DarksteelBlock",3},{"Building_SacrificialTable","Item_DarksteelBlock",3},{"Building_BookShelf_CangJing","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_JadeBlock",3},{"Wall","Item_DarksteelBlock",3},{"Door","Item_DarksteelBlock",4},{"CalligraphyTable","Item_RoughWoodBlock",3},{"Building_SmallVase","Item_DarksteelBlock",3}}
+ local rooms={{30,47,7,7,1,2,3,0,3,1,4,3,5,4,4,2,4,4,4,4,5,1,1,5,5,1},{24,47,5,7,1,6,4,3,7,2,4,4,3,4,5,1,1},{26,100,7,7,1,2,3,0,5,1,3,5,1,5,5,3,3,5,3,5,5,5,3,5,5,5,8,1,1,8,5,1},{78,26,9,7,1,6,8,3,9,2,4,9,5,4,4,1,4,4,7,4,10,2,1,10,4,1,10,6,1},{21,26,9,7,1,2,4,0,11,2,3,11,6,3,4,1,4,4,7,4,8,1,1,8,7,1,4,1,5,4,7,5},{12,26,7,7,1,12,0,3,13,3,3,4,2,4,4,5,4,8,1,1},{89,100,7,7,1,6,6,3,14,2,4,14,5,4,4,3,4,4,4,3,5,1,1,5,4,1},{39,47,9,7,1,2,4,0,11,4,3,4,3,4,4,5,4,5,1,4,5,7,4,8,1,1,8,7,1},{7,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{18,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{29,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{58,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{88,55,11,9,1,2,5,0,8,1,7,8,9,7,17,3,6,17,8,6,18,3,4,18,8,4,19,3,2,19,8,2,4,1,5,4,9,5,4,2,3,4,8,3},{67,34,15,15,20,21,7,0,22,7,7,5,7,9,23,1,1,24,1,2,24,1,3,23,1,4,24,1,5,24,1,9,23,1,10,24,1,11,24,1,12,23,1,13,24,2,1,23,2,2,25,2,3,25,2,4,26,2,5,26,2,9,25,2,10,25,2,11,23,2,12,24,2,13,24,3,1,25,3,2,25,3,12,24,3,13,23,4,1,25,4,2,25,4,12,23,4,13,24,5,1,26,5,2,26,5,12,24,5,13,24,9,1,26,9,2,26,9,12,24,9,13,23,10,1,25,10,2,25,10,12,23,10,13,24,11,1,25,11,2,25,11,12,24,11,13,24,12,1,23,12,2,25,12,3,25,12,4,26,12,5,26,12,9,25,12,10,25,12,11,23,12,12,24,12,13,23,13,1,24,13,2,24,13,3,23,13,4,24,13,5,24,13,9,23,13,10,24,13,11,24,13,12,23,13,13},{42,35,9,9,1,2,4,0,27,4,4,4,2,4,4,5,4,8,1,1,8,7,1,4,1,7,4,7,7,4,1,2,4,7,2},{32,26,9,7,1,2,4,0,3,1,2,3,1,5,3,3,2,3,3,5,3,5,2,3,5,5,3,7,2,3,7,5,4,1,3,4,7,3},{68,26,9,7,1,6,8,3,9,2,4,28,5,4,4,1,4,4,7,4},{89,26,7,7,20,29,3,6,5,1,5,5,5,5,25,1,1,25,5,1,25,1,2,25,5,2},{84,35,9,11,1,6,8,5,30,4,5,4,2,5,4,6,5,8,1,2,8,7,2},{95,35,9,11,1,6,8,5,31,3,5,4,1,5,4,6,5,8,1,2,8,7,2,4,1,1,4,7,1,4,1,9,4,7,9,4,1,8,4,7,8},{38,55,11,9,1,2,5,0,32,5,5,4,3,5,4,7,5,8,1,1,8,9,1,4,1,7,4,9,7,4,1,2,4,9,2,4,1,6,4,9,6},{24,55,11,9,1,2,5,0,3,2,5,3,8,5,4,3,5,4,7,5,11,5,3,8,1,1,8,9,1,4,1,7,4,9,7,4,1,2,4,9,2,4,1,6,4,9,6},{18,35,11,11,20,21,5,0,5,2,3,5,2,7,5,4,3,5,4,7,5,6,3,5,6,7,5,8,3,5,8,7,8,1,1,8,9,1,25,1,9,25,9,9,25,1,2,25,9,2,25,1,8,25,9,8,25,2,1,25,8,1,25,2,9,25,8,9},{30,35,11,11,20,21,5,0,8,1,1,33,1,3,33,1,5,33,1,7,33,1,9,33,2,3,33,2,5,33,2,7,33,2,9,33,3,3,33,3,5,33,3,7,33,3,9,33,4,3,33,4,5,33,4,7,33,4,9,33,6,3,33,6,5,33,6,7,33,6,9,33,7,3,33,7,5,33,7,7,33,7,9,33,8,3,33,8,5,33,8,7,33,8,9,8,9,1,33,9,3,33,9,5,33,9,7,33,9,9},{7,35,9,9,20,29,4,8,5,1,2,5,1,5,5,3,2,5,3,5,5,5,2,5,5,5,5,7,2,5,7,5,8,1,7,8,7,7},{107,35,9,9,20,29,4,8,5,1,2,5,1,5,5,3,2,5,3,5,5,5,2,5,5,5,5,7,2,5,7,5,8,1,7,8,7,7},{7,48,15,15,20,21,7,0,5,3,4,5,3,10,5,5,4,5,5,10,5,9,4,5,9,10,5,11,4,5,11,10,34,4,2,34,10,2,8,1,7,8,13,7,25,1,1,25,13,1,25,1,13,25,13,13,25,1,2,25,13,2,25,1,12,25,13,12,25,2,1,25,12,1,25,2,13,25,12,13,25,1,3,25,13,3,25,1,11,25,13,11,25,3,1,25,11,1,25,3,13,25,11,13,25,1,4,25,13,4,25,1,10,25,13,10,25,4,1,25,10,1,25,4,13,25,10,13},{101,48,15,15,20,29,7,14,5,2,3,5,2,6,5,2,9,5,2,12,5,4,3,5,4,6,5,4,9,5,4,12,5,6,3,5,6,6,5,6,9,5,6,12,5,8,3,5,8,6,5,8,9,5,8,12,5,10,3,5,10,6,5,10,9,5,10,12,5,12,3,5,12,6,5,12,9,5,12,12,8,1,1,8,13,1,25,1,13,25,13,13,25,1,2,25,13,2,25,1,12,25,13,12,25,2,1,25,12,1,25,2,13,25,12,13,25,1,3,25,13,3,25,1,11,25,13,11},{74,55,11,9,20,21,5,0,22,5,4,8,1,1,8,9,1,15,2,6,15,7,6,25,1,7,25,9,7,25,1,2,25,9,2,25,1,6,25,9,6,25,2,1,25,8,1},{51,50,21,13,20,21,10,0,22,10,8,15,7,10,15,12,10,34,6,2,34,14,2,8,2,2,8,2,6,8,2,10,8,18,2,8,18,6,8,18,10,5,5,5,5,5,8,5,15,5,5,15,8,25,1,1,25,19,1,25,1,11,25,19,11,25,1,2,25,19,2,25,1,10,25,19,10,25,2,1,25,18,1,25,2,11,25,18,11,25,1,3,25,19,3,25,1,9,25,19,9,25,3,1,25,17,1,25,3,11,25,17,11,25,1,4,25,19,4,25,1,8,25,19,8,25,4,1,25,16,1,25,4,11,25,16,11,25,1,5,25,19,5,25,1,7,25,19,7},{28,111,9,9,20,21,4,0,5,1,5,5,7,5,5,1,3,5,7,3,8,1,1,8,7,1,15,3,7,25,1,7,25,7,7,25,1,2,25,7,2},{39,111,9,9,20,21,4,0,5,1,5,5,7,5,5,1,3,5,7,3,8,1,1,8,7,1,15,3,7,25,1,7,25,7,7,25,1,2,25,7,2},{36,100,9,9,20,21,4,0,5,1,5,5,7,5,5,1,3,5,7,3,8,1,1,8,7,1,15,3,7,25,1,7,25,7,7,25,1,2,25,7,2},{78,100,9,9,20,21,4,0,22,4,4,5,1,4,5,7,4,8,1,1,8,7,1,15,3,7,25,1,7,25,7,7,25,1,2,25,7,2,25,1,6,25,7,6},{75,111,9,9,20,21,4,0,22,4,4,5,1,4,5,7,4,8,1,1,8,7,1,15,3,7,25,1,7,25,7,7,25,1,2,25,7,2,25,1,6,25,7,6},{86,111,9,9,20,21,4,0,22,4,4,5,1,4,5,7,4,8,1,1,8,7,1,15,3,7,25,1,7,25,7,7,25,1,2,25,7,2,25,1,6,25,7,6},{11,69,13,13,20,21,6,0,5,5,8,5,6,8,5,7,8,5,4,6,5,8,6,5,4,5,5,8,5,5,7,4,5,5,4,25,1,1,25,11,1,25,1,11,25,11,11,25,1,2,25,11,2,25,1,10,25,11,10,25,2,1,25,10,1,25,2,11,25,10,11,25,1,3,25,11,3,25,1,9,25,11,9,25,3,1,25,9,1,25,3,11,25,9,11},{33,69,13,13,20,21,6,0,5,5,8,5,6,8,5,7,8,5,4,6,5,8,6,5,4,5,5,8,5,5,7,4,5,5,4,25,1,1,25,11,1,25,1,11,25,11,11,25,1,2,25,11,2,25,1,10,25,11,10,25,2,1,25,10,1,25,2,11,25,10,11,25,1,3,25,11,3,25,1,9,25,11,9,25,3,1,25,9,1,25,3,11,25,9,11},{55,69,13,13,20,21,6,0,5,5,8,5,6,8,5,7,8,5,4,6,5,8,6,5,4,5,5,8,5,5,7,4,5,5,4,25,1,1,25,11,1,25,1,11,25,11,11,25,1,2,25,11,2,25,1,10,25,11,10,25,2,1,25,10,1,25,2,11,25,10,11,25,1,3,25,11,3,25,1,9,25,11,9,25,3,1,25,9,1,25,3,11,25,9,11},{77,69,13,13,20,21,6,0,5,5,8,5,6,8,5,7,8,5,4,6,5,8,6,5,4,5,5,8,5,5,7,4,5,5,4,25,1,1,25,11,1,25,1,11,25,11,11,25,1,2,25,11,2,25,1,10,25,11,10,25,2,1,25,10,1,25,2,11,25,10,11,25,1,3,25,11,3,25,1,9,25,11,9,25,3,1,25,9,1,25,3,11,25,9,11},{99,69,13,13,20,21,6,0,5,5,8,5,6,8,5,7,8,5,4,6,5,8,6,5,4,5,5,8,5,5,7,4,5,5,4,25,1,1,25,11,1,25,1,11,25,11,11,25,1,2,25,11,2,25,1,10,25,11,10,25,2,1,25,10,1,25,2,11,25,10,11,25,1,3,25,11,3,25,1,9,25,11,9,25,3,1,25,9,1,25,3,11,25,9,11},{51,95,21,21,20,21,10,0,22,10,16,5,9,15,5,9,16,5,9,17,5,10,17,5,11,15,5,11,16,5,11,17,22,4,10,5,3,9,5,3,10,5,3,11,5,4,11,5,5,9,5,5,10,5,5,11,22,16,10,5,15,9,5,15,10,5,15,11,5,16,11,5,17,9,5,17,10,5,17,11,22,10,10,5,9,9,5,9,10,5,9,11,5,10,11,5,11,9,5,11,10,5,11,11,22,10,4,5,9,3,5,9,4,5,9,5,5,10,5,5,11,3,5,11,4,5,11,5,25,1,1,25,19,1,25,1,19,25,19,19,25,1,2,25,19,2,25,1,18,25,19,18,25,2,1,25,18,1,25,2,19,25,18,19,25,1,3,25,19,3,25,1,17,25,19,17,25,3,1,25,17,1,25,3,19,25,17,19,25,1,4,25,19,4,25,1,16,25,19,16,25,4,1,25,16,1,25,4,19,25,16,19,25,1,5,25,19,5,25,1,15,25,19,15,25,5,1,25,15,1,25,5,19,25,15,19,25,1,6,25,19,6,25,1,14,25,19,14,25,6,1,25,14,1},{40,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{73,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{84,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{95,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{106,87,7,7,1,2,3,0,3,2,4,4,1,4,4,4,2,8,5,1,5,5,4,15,1,1,16,4,4},{98,26,9,7,1,2,4,0,3,1,2,3,1,5,3,3,2,3,3,5,3,5,2,3,5,5,3,7,2,3,7,5,4,1,3,4,7,3}}
+ local counts,order={},{}
+ local first,trial=nil,nil
+ local id,reason,where
+ local function block(kind,x,y,detail)
+  if not reason then
+   reason=kind
+   where="("..(x+offset)..","..(y+offset)..")"..(detail or "")
+  end
+  return nil
+ end
+ local function key(x,y)
+  local k=g:P2Key(x+offset,y+offset)
+  if not g:KeyVaild(k) then return block("格號",x,y) end
+  local p=g:Key2P(k)
+  if p[0]==x+offset and p[1]==y+offset then return k end
+  local ok,same=pcall(function()return p[0]+0==x+offset and p[1]+0==y+offset end)
+  return block(ok and same and "座標格式" or "座標不符",x,y)
+ end
+ local function pathReason(k)
+  -- Preserve the live placement guard. The second read is diagnostic only.
+  local ok,normal=pcall(function()return map:CheckGridWalkAble(k,false) end)
+  if not ok or type(normal)~="boolean" then return "通行未核實" end
+  if normal then return "僅迷霧通行檢查受阻" end
+  return "兩種通行均受阻"
+ end
+ local function check(x,y,pool)
+  local k=key(x,y)
+  if not k then return false end
+  local t=map.Terrain:GetTerrain(k)
+  if not t then return block("地形未讀",x,y) end
+  if pool and t.IsFloor==1 then return block("池內鋪地",x,y) end
+  if t.IsWater then
+   if not pool or (t.Name~="ShallowWater" and t.Name~="LingWater") then return block("水域",x,y) end
+  elseif not map:CheckGridWalkAble(k,true) then return block(pathReason(k),x,y) end
+  for _,ty in ipairs({T.Building,T.Plant,T.Item,T.Npc}) do
+   local a=map.Things:GetThingAtGrid(k,ty)
+   if a then
+    if ty==T.Plant then
+     local ok,n=pcall(function()return a.def.Name end)
+     return block(ok and n=="Grass" and "草" or "其他植物",x,y)
+    end
+    return block(ty==T.Building and "建築" or ty==T.Item and "物品" or "人物動物",x,y)
+   end
+  end
+  local v=map.Things:GetVirtualBuildings(k)
+  if not v or v.Count==0 then return true end
+  local ok,n=pcall(function()return v.Count+0 end)
+  return block(ok and n==0 and "藍圖計數格式" or ok and n&gt;0 and "施工藍圖" or "藍圖未讀",x,y)
+ end
+ local function plan(r)
+  local x,y,w,h,wall,door,dx,dy=(table.unpack or unpack)(r,1,8)
+  local out={}
+  local function add(i,u,v)
+   local a=defs[i]
+   out[#out+1]={key(x+u,y+v),a[1],a[2],dirs[a[3]]}
+  end
+  local dir=defs[door][3]
+  if not check(x+dx+(dir==2 and 1 or dir==4 and -1 or 0),y+dy+(dir==1 and 1 or 0)-(dir==3 and 1 or 0)) then return nil end
+  for u=0,w-1 do for v=0,h-1 do
+   if not check(x+u,y+v,r==rooms[37] and math.abs(u-6)&lt;=1 and math.abs(v-6)&lt;=1) then return nil end
+   if u==dx and v==dy then add(door,u,v)
+   elseif u==0 or v==0 or u==w-1 or v==h-1 then add(wall,u,v) end
+  end end
+  for j=9,#r,3 do add(r[j],r[j+1],r[j+2]) end
+  for _,a in ipairs(out) do
+   if not mgr:GetDef(T.Building,a[2],false) then return block("建築定義",x,y,a[2]) end
+   if a[3] and not mgr:GetDef(T.Item,a[3],false) then return block("材料定義",x,y,a[3]) end
+  end
+  return out
+ end
+ for i,r in ipairs(rooms) do
+  id=(i&gt;42 and i+1 or i)
+  reason,where=nil,nil
+  local out=plan(r)
+  if out then
+   ready=ready+1
+  else
+   reason=reason or "未確認"
+   if not counts[reason] then order[#order+1]=reason counts[reason]=0 end
+   counts[reason]=counts[reason]+1
+   local line="#"..id.." "..reason..(where or "")
+   first=first or line
+   if id==15 then trial=line end
+  end
+ end
+ local rows={"可建"..ready.."間，略過"..(#rooms-ready).."間。西南原點 "..(offset+1).."。"}
+ if first then
+  local labels={}
+  for _,kind in ipairs(order) do labels[#labels+1]=kind.."×"..counts[kind] end
+  rows[#rows+1]="每院首因 "..table.concat(labels,"、")
+  rows[#rows+1]="首處 "..first
+ end
+ if first~=trial or not trial then rows[#rows+1]=trial or "#15 演算閣可建" end
+ rows[#rows+1]="全圖座標。只掃描，未施工。"
+ return table.concat(rows,"\n")
+end
+local ok,msg=pcall(run)
+local result19=ok and msg or "掃描中斷，未施工。請保留此畫面。"
+if not pcall(function() me:ShowMsgBox(result19,"掃描 48 院") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>試建演算閣</Display><OKResult>me:TriggerStory("TWJ_Trial")</OKResult></li><li><Display>速建 48 院</Display><OKResult>me:TriggerStory("TWJ_All")</OKResult></li><li><Display>解鎖建築</Display><OKResult>me:TriggerStory("TWJ_Unlock")</OKResult></li><li><Display>三大奇觀</Display><OKResult>me:TriggerStory("TWJ_Wonders")</OKResult></li><li><Display>城防與庭園</Display><OKResult>me:TriggerStory("TWJ_Outer")</OKResult></li><li><Display>金蓮池</Display><OKResult>me:TriggerStory("TWJ_Pool")</OKResult></li><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_More34")</OKResult></li></Selections></Story></List></Stories>

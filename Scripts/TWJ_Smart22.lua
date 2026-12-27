@@ -1,4 +1,4 @@
--- TaiheWuji iPad test 0.9.33. All positions are absolute map cells after expansion.
+-- TaiheWuji iPad test 0.9.34. All positions are absolute map cells after expansion.
 local M=GameMain:NewMod("TWJ_Smart22")
 local X=CS.XiaWorld
 local defs={{"Wall","Item_JadeBlock",3},{"Door","Item_JadeBlock",3},{"Bed","Item_DarksteelBlock",3},{"Building_SmallVase","Item_JadeBlock",3},{"Building_ItemShelf","Item_LingCrystalBlock",3},{"Door","Item_JadeBlock",2},{"MedicineTable","Item_DarksteelBlock",3},{"StreetLight","Item_JadeBlock",3},{"HandWorkTable","Item_DarksteelBlock",3},{"PuppetPlace",nil,3},{"Table","Item_DarksteelBlock",3},{"Door","Item_JadeBlock",4},{"Kitchen","Item_DarksteelBlock",3},{"CalligraphyTable","Item_DarksteelBlock",3},{"Building_Screen1","Item_JadeBlock",3},{"Building_BookShelf","Item_JadeBlock",3},{"GuzhengTable","Item_DarksteelBlock",3},{"GoTable","Item_DarksteelBlock",3},{"CageShelf","Item_DarksteelBlock",3},{"Wall","Item_LingCrystalBlock",3},{"Door","Item_LingCrystalBlock",3},{"Building_MagicCushion","Item_LingCrystalBlock",3},{"StreetLight","Item_LingCrystalBlock",3},{"Building_BookShelf","Item_LingCrystalBlock",3},{"Building_SmallVase","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_LingCrystalBlock",3},{"FengShui","Item_DarksteelBlock",3},{"StoneMaker","Item_DarksteelBlock",3},{"Door","Item_LingCrystalBlock",1},{"RefiningCushion","Item_DarksteelBlock",3},{"DanStove","Item_DarksteelBlock",3},{"Building_SacrificialTable","Item_DarksteelBlock",3},{"Building_BookShelf_CangJing","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_JadeBlock",3},{"Wall","Item_DarksteelBlock",3},{"Door","Item_DarksteelBlock",4},{"CalligraphyTable","Item_RoughWoodBlock",3},{"Building_SmallVase","Item_DarksteelBlock",3}}
@@ -175,7 +175,7 @@ local function classify(a,T,allowRock,transplant)
   local n=a.def.Name
   if n=="Grass" or n=="LongGrass" then return "grass" end
   if trees[n] then return "tree" end
-  -- Only full ④/⑧ checks may propose moving additional named plants.
+  -- Only full survey/build checks may propose moving additional named plants.
   if transplant and garden[n] then
    if a.IsPlayerThing~=false or a.AtRoom or num(a.Count)~=1 or not matches(a,garden[n]) then
     return nil,"移植未核實"
@@ -508,7 +508,7 @@ local function saveplan(c,j,p,why)
   c.examples[ob.name]={hits=(prev and prev.hits or 0)+1,where=prev and prev.where or ob.where,reason=prev and prev.reason or ob.surface or why}
  end
  if j.hall and (c.rock or c.grassOnly) then
-  c.hall=p and ("草"..#p.grass.." 岩"..#p.rock..(c.transplant and " 移植"..#p.tree or "")) or (why..(ob and " "..ob.where or "")..(ob and ob.name=="RockJade" and " 見⑥" or ""))
+  c.hall=p and ("草"..#p.grass.." 岩"..#p.rock..(c.transplant and " 移植"..#p.tree or "")) or (why..(ob and " "..ob.where or "")..(ob and ob.name=="RockJade" and " 見正殿查礦" or ""))
  end
  if p then
   if c.rock then
@@ -820,7 +820,7 @@ local function spot27(c,h)
   if radius%4==0 then coroutine.yield() end
  end
 end
--- Separate ⑤/⑥ opt-in. Only known natural rocks, wild vegetation and intact cargo.
+-- Separate clearance opt-in. Only known natural rocks, wild vegetation and intact cargo.
 local ore29={SilverOre="寒晶",CopperOre="火銅",IronOre="鐵",RockJade="玉岩",
  RockCinnabar="朱砂",RockMarble="大理岩",Darksteel="玄鐵",RockLing="靈石",LingStone="靈脈"}
 local function note29(c,h,a,why)
@@ -829,12 +829,12 @@ local function note29(c,h,a,why)
 end
 local function details29()
  local d=M.details29
- if not d or d.map~=X.World.Instance.map then return "請先執行⑤擴大預覽並等候完成。" end
+ if not d or d.map~=X.World.Instance.map then return "請先執行①預覽清場並等候完成。" end
  if #d.lines==0 then return "本次沒有保留或略過的障礙。" end
  local per=5
  local pages=math.ceil(#d.lines/per)
  local first=d.page*per+1
- local msg="擴大清場明細 "..(d.page+1).."/"..pages.." · 再按翻頁\n"
+ local msg="清場明細 "..(d.page+1).."/"..pages.." · 再按翻頁\n"
  d.page=(d.page+1)%pages
  return msg..table.concat(d.lines,"\n",first,math.min(first+per-1,#d.lines))
 end
@@ -867,19 +867,19 @@ local function plan32(c,h,a)
  local id=num(a.ID)
  if c.seen32[id] then return end
  local ok,kind,why=pcall(class32,c,h,a)
- if not ok then note29(c,h,a,"⑥資料未核實") return end
+ if not ok then note29(c,h,a,"資料未核實") return end
  if not kind then
-  if why~="非清障目標" then note29(c,h,a,"⑥留 "..why) end
+  if why~="非清障目標" then note29(c,h,a,"留 "..why) end
   return
  end
  local r={name=a.def.Name,h=h,id=id,kind=kind,owned=a.IsPlayerThing,glow=a.GlowPlant}
  c.seen32[id]=true
  if kind=="box" then
   c.boxes32[#c.boxes32+1]=r
-  note29(c,h,a,"⑥原地永久清箱")
+  note29(c,h,a,"原地永久清箱")
  else
   c.plants32[#c.plants32+1]=r
-  if why~="" then c.flags32=c.flags32+1 note29(c,h,a,"⑥清 "..why) end
+  if why~="" then c.flags32=c.flags32+1 note29(c,h,a,"清 "..why) end
  end
 end
 local function class29(c,h,a)
@@ -935,11 +935,11 @@ local function inspect29(c,h,seen,again)
   end
  end
  if not p or seen[num(p.ID)] then return end
- if not a then plan32(c,h,p) end
+ if not a and not c.keepPreview34 then plan32(c,h,p) end
  local ok,kind,why=pcall(class29,c,h,p)
  if not ok then c.unknown=c.unknown+1 note29(c,h,p,"讀取異常") return end
  if not kind then
-  if why=="使用中" and again then again[#again+1]=h else note29(c,h,p,"⑧留 "..why) end
+  if why=="使用中" and again then again[#again+1]=h elseif c.keepPreview34 then note29(c,h,p,"留 "..why) end
   return
  end
  local name=p.def.Name
@@ -947,7 +947,7 @@ local function inspect29(c,h,seen,again)
  if kind=="box" then
   seen[r.id]=true
   c.planned.box=c.planned.box+1
-  note29(c,h,p,"⑧原位保留")
+  if c.keepPreview34 then note29(c,h,p,"原位保留") end
   return
  end
  c.flora[#c.flora+1]=r
@@ -977,7 +977,7 @@ local function scan29(c,cells)
   end
   again=nextList
  end
- M.details29={map=c.map,lines=c.notes,page=0}
+ M.details29=not c.keepPreview34 and {map=c.map,lines=c.notes,page=0} or nil
 end
 local function target30(c,r,stage)
  c.stage30=stage
@@ -996,12 +996,19 @@ local function report29(c)
   if c.noBoxes30 then out[#out+1]="本次保留貨箱"..c.planned.box end
   return table.concat(out,"\n")
  end
- local out={"施工區擴大清場 · 48院及8組",c.now}
+ local out={c.keepPreview34 and "保箱清場 · 48院及8組" or "施工區清場 · 48院及8組",c.now}
  if c.scanned then
   local p=c.planned
-  out[#out+1]="⑥清植物"..#c.plants32.."（標記"..c.flags32.."）清箱"..#c.boxes32
-  out[#out+1]="⑥原地永久清箱，不搬箱、不掉物。"
-  out[#out+1]="⑧移野獸"..#c.animals.." 留箱"..p.box.." 清植物"..p.flora.." 岩"..p.rock
+  if not c.keepPreview34 then
+   out[#out+1]="清植物"..#c.plants32.."（標記"..c.flags32.."）清箱"..#c.boxes32
+   if #c.plants32+#c.boxes32>0 then
+    out[#out+1]="回仙宮營造②查看明細或確認永久清除。"
+    out[#out+1]="原地清箱，不搬箱、不掉物。"
+   else out[#out+1]="沒有可清目標。可回仙宮營造③預覽全宮。" end
+   if c.unknown>0 then out[#out+1]="讀取異常"..c.unknown end
+   return table.concat(out,"\n")
+  end
+  out[#out+1]="移野獸"..#c.animals.." 留箱"..p.box.." 清植物"..p.flora.." 岩"..p.rock
   local kinds={}
   for n,label in pairs(ore29) do
    if c.species[n] then kinds[#kinds+1]=label..c.species[n] end
@@ -1009,8 +1016,8 @@ local function report29(c)
   table.sort(kinds)
   out[#out+1]="清礦"..p.ore.." "..table.concat(kinds," ")
   out[#out+1]="正殿礦"..c.hallCount.." "..(c.firstOre or "")
-  out[#out+1]="⑥⑧永久清除，不掉物。⑦明細。"
-  if c.unknown+c.noSpace>0 then out[#out+1]="⑧野獸無落點"..c.noSpace.." 讀取異常"..c.unknown end
+  out[#out+1]="回更多功能的保箱清場頁確認。永久清除，不掉物。"
+  if c.unknown+c.noSpace>0 then out[#out+1]="野獸無落點"..c.noSpace.." 讀取異常"..c.unknown end
  end
  return table.concat(out,"\n")
 end
@@ -1258,7 +1265,7 @@ local function hallJade(confirm)
  local g=X.GridMgr.Inst
  local n=num(g.Size)
  if not home(map) or n<123 or num(g.GridCount)~=n*n then return "地圖或無極未確認，未下令。" end
- if not map.NoFog then return "請先選全宮⑨ → ①揭霧並預覽，再查正殿。" end
+ if not map.NoFog then return "請先選仙宮營造①預覽清場揭霧，再查正殿。" end
  if confirm and (not prior or prior.map~=map or prior.n~=n) then return "請先選①查正殿玉岩，未下令。" end
  local c={T=X.g_emThingType,map=map,g=g,n=n,o=math.floor((n-121)/2)-1,scope="hall",fixed={},res={}}
  layouts(c)
@@ -1330,7 +1337,8 @@ local function start(mode,scope)
   used={tree=0,item=0,grass=0,rock=0},est={tree=0,item=0,grass=0,rock=0},coords={},by={rooms=0,wonders=0,outer=0},
   ready=0,had=0,done=0,pieces=0,shift=0,wait=0,index=1,now="等待解除暫停"}
  if mode=="wild27" then
-  if scope=="deep29" then
+  if scope=="deep29" or scope=="keepPreview34" then
+   c.keepPreview34=scope=="keepPreview34"
    c.deep29=true c.notes={} c.hallCount=0
    c.boxes32={} c.plants32={} c.flags32=0 c.seen32={} c.deleted32=0
    c.planned={ore=0,rock=0,box=0,flora=0} c.actual={ore=0,rock=0,box=0,flora=0}
@@ -1343,13 +1351,13 @@ local function start(mode,scope)
   c.moved=0 c.cut=0 c.skipped=0
   c.co=coroutine.create(function() scan27(c) end)
   M.active=c
-  if c.fogWait then return "已排程。解除暫停後揭霧並預覽，不清場。回智能營造⑦查結果。" end
-  if c.deep29 then return "已排程，擴大預覽不清場。解除暫停後回智能營造⑦查結果。" end
-  return "已排程，預覽動植物及正殿玉岩。解除暫停後到⑨ → ⑦查清場數量。"
+  if c.fogWait then return "已排程。解除暫停後揭霧並預覽，不清場。回仙宮營造⑤查結果。" end
+  if c.deep29 then return "已排程，預覽不清場。解除暫停後回仙宮營造⑤查結果。" end
+  return "已排程，預覽動植物及正殿玉岩。解除暫停後到仙宮營造⑤查清場數量。"
  end
  c.co=coroutine.create(function() scan(c) end)
  M.active=c
- return seed.."\n"..(c.build and (c.grassOnly and "只清施工區野草。" or c.clear and "預檢後只清草及普通岩。" or "已排程，預檢後自動施工。") or "已排程，只查詢不施工。").."關閉視窗並解除暫停，再到⑨ → ⑦查結果。"
+ return seed.."\n"..(c.build and (c.grassOnly and "只清施工區野草。" or c.clear and "預檢後只清草及普通岩。" or "已排程，預檢後自動施工。") or "已排程，只查詢不施工。").."關閉視窗並解除暫停，再到仙宮營造⑤查結果。"
 end
 function M:Smart22(op,scope)
  if op=="status" then return self.active and summary(self.active) or self.last or "尚未驗收。" end
@@ -1361,16 +1369,16 @@ function M:Smart22(op,scope)
  if self.active then return "正在處理，未重複啟動。\n"..summary(self.active) end
  if op=="wild27" then
   if scope=="details29" then return details29() end
-  if scope=="deep29" then return start("wild27","deep29") end
+  if scope=="deep29" or scope=="keepPreview34" then return start("wild27",scope) end
   if scope=="reveal" then return start("wild27","reveal") end
   if scope=="inspect" then return start("wild27","grounds") end
   local c=self.pending27
-  if scope=="clear29" or scope=="box30" or scope=="direct32" then return "舊操作已停用。⑤預覽、⑥永久清植物及貨箱，⑧清場保留箱。" end
+  if scope=="clear29" or scope=="box30" or scope=="direct32" then return "舊操作已停用。請回仙宮營造①預覽清場。" end
   local deep=scope=="keep30" or scope=="direct33"
-  if c and (deep~=(c.deep29==true)) then return "預覽與確認不符，⑤配⑥或⑧，①配②。未清場。" end
+  if c and (deep~=(c.deep29==true) or (deep and c.keepPreview34~=(scope=="keep30"))) then return "預覽與確認不符，請在相應選單重新預覽。未清場。" end
   self.pending27=nil
   if (scope~="confirm" and not deep) or not c or not c.complete or c.map~=X.World.Instance.map or c.n~=num(X.GridMgr.Inst.Size)
-    or not home(c.map) or not c.map.NoFog then return "本圖未有可用的清場預覽，擴大清場請選⑤，一般清場選①。" end
+    or not home(c.map) or not c.map.NoFog then return "本圖未有可用的清場預覽，請先預覽。" end
   if scope=="direct33" then
    c.fast32=true
    c.mode30="施工區永久清植物及貨箱"
@@ -1384,8 +1392,8 @@ function M:Smart22(op,scope)
   if #c.animals+#c.flora==0 then return "沒有可清目標。" end
   c.build=true c.strict=true c.now="等待解除暫停，只清預覽名單"
   self.active=c
-  if c.deep29 then return "已確認"..c.mode30.."。解除暫停後回智能營造⑦查結果。未建造。" end
-  return "已確認，移走野生動物，清除預覽所列植物及正殿玉岩。解除暫停後到⑨ → ⑦查結果。"
+  if c.deep29 then return "已確認"..c.mode30.."。解除暫停後回仙宮營造⑤查結果。未建造。" end
+  return "已確認，移走野生動物，清除預覽所列植物及正殿玉岩。解除暫停後到仙宮營造⑤查結果。"
  end
  self.pending27=nil
  if op=="jade26" then
