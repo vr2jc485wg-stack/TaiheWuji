@@ -1,4 +1,5 @@
-﻿<Stories><List><Story Name="TWJ_Wisdom" Parent="BaseFillingStory"><DisplayName>太和十智</DisplayName><Desc>只限化形劫前的無極、無山、無天。將替換全部舊碎片，失去原有效果。無渡自帶人族十訣。先備份。</Desc><Kind>None</Kind><Selections><li><Display>保留原狀</Display><OKResult>me:AddMsg(XT("未變更靈智。"))</OKResult></li><li><Display>確認替換十枚</Display><OKResult>local function install()
+﻿<Stories><List><Story Name="TWJ_Wisdom" Parent="BaseFillingStory"><DisplayName>太和十智</DisplayName><Desc>只限化形劫前的無極、無山、無天。將替換全部舊碎片，失去原有效果。無渡自帶人族十訣。先備份。</Desc><Kind>None</Kind><Selections><li><Display>保留原狀</Display><OKResult>do end</OKResult></li><li><Display>確認替換十枚</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local function install()
  local n=me.npcObj
  if not n or not n.HumanFromAnimal then return "只限化形劫前的三位太和妖族。無渡為人族，自帶十訣。" end
  local ids={YGTiger={76018202,"TWJ_LZ_"},YGCattle={76018204,"TWJ_OX_"},YGBear={76018209,"TWJ_BR_"}}
@@ -66,5 +67,6 @@
  return "已寫入十枚太和靈智。請核對靈智、屬性與天劫倒數。"
 end
 local ok,msg=pcall(install)
-if ok then me:AddMsg(XT(msg)) else me:AddMsg(XT("靈智接口不相容，請重讀測試檔。")) end
-</OKResult></li></Selections></Story></List></Stories>
+local result19=ok and msg or "靈智接口不相容，請重讀測試檔。"
+if not pcall(function() me:ShowMsgBox(result19,"確認替換十枚") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story></List></Stories>

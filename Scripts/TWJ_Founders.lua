@@ -13,9 +13,18 @@ local function rid(n)
  local ok,k=pcall(function()return n.Reaincarnate end)
  if ok then return tonumber(k) end
 end
+local function raceName(n)
+ local ok,name=pcall(function()return n.Race and n.Race.Name end)
+ if ok and name and name~="" then return name end
+ local alt,code=pcall(function()return n.RaceDefName end)
+ if alt then return code end
+end
 local function hasStory(n,id)
  local b=n.PropertyMgr.BackStory
- if b then for k=0,b.Length-1 do if b[k] and b[k].ID==id then return true end end end
+ if b then
+  local ok,size=pcall(function()return b.Length end)
+  if not ok or size==nil then size=b.Count end
+  for k=0,size-1 do if b[k] and b[k].ID==id then return true end end end
  return false
 end
 local function match(n)
@@ -23,12 +32,12 @@ local function match(n)
  local token=rid(n)
  for i,v in ipairs(ids) do
   if token==v[2] and v[4] then
-   if n.Race and n.Race.Name==v[4] then return i end
+   if raceName(n)==v[4] then return i end
    return
   end
  end
  for i,v in ipairs(ids) do
-  if hasStory(n,v[1]) and ((v[5] and hasStory(n,v[5])) or (v[4] and n.Race and n.Race.Name==v[4])) then return i end
+  if hasStory(n,v[1]) and ((v[5] and hasStory(n,v[5])) or (v[4] and raceName(n)==v[4])) then return i end
  end
 end
 function M:Identifies(n,story)
@@ -91,15 +100,16 @@ local function census()
 end
 local function day()return tonumber(tostring(X.World.Instance.DayCount))end
 local function hasFeature(pm,key)
+ local ok,yes=pcall(function()return pm:CheckFeature(key)end)
+ if ok and yes==true then return true end
  local list=pm.FeatureList
  if list then
   for i=0,list.Count-1 do
    if list[i] and list[i].Name==key then return true end
   end
  end
- local v=pm:CheckFeature(key)
- assert(type(v)=="boolean")
- return v
+ assert(ok and yes==false)
+ return false
 end
 local function applyStory(n,j)
  local id=ids[j][1]
@@ -167,6 +177,117 @@ local function repair(team,coffer)
  if coffer then pcall(recoverCoffer,team[1]) end
  return true
 end
+-- 0.9.19. No track(), durability calls or automatic joins on the check path.
+-- Never apply a missing effect twice to discover whether the last call succeeded.
+local function auditRoster()
+ local ok,list=pcall(function() return X.World.Instance.map.Things:GetPlayerActiveNpcs() end)
+ if not ok or not list then return nil,"Roster" end
+ local team,near={},{}
+ local seen=0
+ local status="Read"
+ local complete=pcall(function()
+  for i=0,list.Count-1 do
+   local n=list[i]
+   if n and n.PropertyMgr and not n.IsDeath then
+    seen=seen+1
+    local j=match(n)
+    if j and j<=3 then
+     if team[j] then status="Duplicate" return end
+     team[j]=n
+    else
+     local race=raceName(n)
+     for k=1,3 do
+      if rid(n)==ids[k][2] then near[k]="Race"
+      elseif race==ids[k][4] and not near[k] then near[k]="Token" end
+     end
+    end
+   end
+  end
+  status="OK"
+ end)
+ if not complete or status~="OK" then return nil,status end
+ if seen==0 then return nil,"Empty" end
+ return team,"OK",near
+end
+local function featureState(n,f,j)
+ local ok,yes=pcall(hasFeature,n.PropertyMgr,f[1])
+ if not ok then return "Read" end
+ if yes then return "OK" end
+ if M.attempt["f"..j..f[1]] then return "Tried" end
+ local got,def=pcall(function() return X.NpcMgr.Instance.FeatureMgr:GetDef(f[1]) end)
+ if not got or not def or def.Name~=f[1] then return "Definition" end
+ return "Feature"
+end
+local function storyState(n,j)
+ local id=ids[j][1]
+ if hasStory(n,id) then return "OK" end
+ if M.attempt["s"..id] then return "Tried" end
+ if not hasStory(n,310001) then return "Other" end
+ local ok,def=pcall(function()return X.NpcMgr.Instance:GetStory(id)end)
+ if not ok or not def or def.ID~=id or def.Race~=ids[j][4] then return "Definition" end
+ return "Story"
+end
+local function auditOne(team,near,j)
+ local n=team[j]
+ if not n then return near[j] or "Absent" end
+ local state=storyState(n,j)
+ for _,f in ipairs(traits[j]) do
+  local fs=featureState(n,f,j)
+  if fs=="Read" or fs=="Tried" or fs=="Definition" then return fs end
+  if fs~="OK" and state=="OK" then state=fs end
+ end
+ return state
+end
+function M:Check19(op)
+ local team,status,near=auditRoster()
+ if not team then return status end
+ if op=="restore" then
+  local ok,d=pcall(day)
+  if not ok or not d or d<0 or d>1 then return "Day" end
+  if not team[1] then return near[1] or "Absent",1 end
+  -- Validate every identified target before the first mutation.
+  for j=1,3 do
+   if team[j] and auditOne(team,near,j)=="Read" then return "Read" end
+  end
+  if not repair(team,false) then return "Day" end
+  -- Inspect the actual roster again. Never trust a void setter as proof.
+  team,status,near=auditRoster()
+  if not team then return status end
+ end
+ if type(op)=="number" then
+  local s=auditOne(team,near,op)
+  if s=="Read" then return s end
+  return s,op
+ end
+ for j=1,3 do
+  local s=auditOne(team,near,j)
+  if s=="Read" then return s end
+  if s~="OK" then return s,j end
+ end
+ return "OK"
+end
+function M:Details19()
+ local team,status,near=auditRoster()
+ if not team then return status end
+ local lines={report(team)}
+ for j=1,3 do
+  local n=team[j]
+  if n then
+   local ok,values=pcall(function()
+    local base=n.PropertyMgr.BaseData
+    local enums=X.g_emNpcBasePropertyType
+    local nums={}
+    for i,key in ipairs({"Perception","Physique","Charisma","Intelligence","Luck"}) do
+     nums[i]=string.format("%.2f",base:GetValue(enums[key]))
+    end
+    return table.concat(nums," / ")
+   end)
+   lines[#lines+1]=ids[j][3].." "..(ok and values or "五維未讀取")
+  end
+ end
+ return table.concat(lines,"\n")
+end
+
 local patched
 local function fix()
  local v=X.RuntimeVar.Var
@@ -241,9 +362,8 @@ end
 function M:action(j,ctx)
  if j==-1 then self.off=true unfix() return "已停用耐久修正。現有建築不補血或扣血。" end
  if j==-2 then self.off=false fix() return "已請求修正。耐久倍率 "..tostring(X.RuntimeVar.Var.BuildHpScale) end
- track()
+ if j==-5 then return report(census()) end
  local p=census()
- if j==-5 then return report(p) end
  if j==-6 then
   if not repair(p,false) then return "限首日，須先識別本門無極。" end
   return report(p)
@@ -251,10 +371,12 @@ function M:action(j,ctx)
  if j==0 then
   local names={}
   for i,v in ipairs(ids)do names[i]=v[3]..(p[i] and "✓" or "未在場")end
-  return table.concat(names,"、").."。建築耐久倍率 "..tostring(X.RuntimeVar.Var.BuildHpScale)
+  local ok,hp=pcall(function()return X.RuntimeVar.Var.BuildHpScale end)
+  return table.concat(names,"、").."。建築耐久倍率 "..(ok and hp and tostring(hp) or "未讀取")
  end
  if not p[1] then return "無極須在本門地圖上。" end
  if j==-3 then return unlock(ctx) end
+ for slot in pairs(p) do self.seen[tostring(slot)]=true end
  if not day() or day()<0 or day()>1 then return "僅開局首日可接應。" end
  if j==-4 then
   local failed={}

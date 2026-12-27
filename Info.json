@@ -1,7 +1,7 @@
 {
   "Name": "TaiheWuji",
   "DisplayName": "太和仙宮 · 九劫試煉",
-  "Desc": "0.9.18 測試版。首位輸入「无极」。進圖後選太和仙宮寶庫 → 開山護持 → 三妖驗收。保留化形天劫。請用獨立測試檔。",
+  "Desc": "0.9.19 iPad 測試版。備份測試檔後，寶庫 → 開山護持 → 三妖驗收。新增結果視窗、逐人查驗及領取異常提示。請勿使用正式存檔。",
   "Author": "TaiheWuji",
   "UIPackage": "",
   "Dependencies": null
