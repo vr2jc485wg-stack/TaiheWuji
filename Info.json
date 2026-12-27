@@ -1,7 +1,7 @@
 {
   "Name": "TaiheWuji",
   "DisplayName": "太和仙宮 · 九劫試煉",
-  "Desc": "0.9.23 iPad 測試版。保留一次接齊九人。五行八卦可預覽、只清草岩或連同建造。只限備份測試檔。",
+  "Desc": "0.9.24 iPad 測試版。修正小岩塊辨識，全宮預覽顯示受阻物件，支援移植部分野生植物。只限備份測試檔。",
   "Author": "TaiheWuji",
   "UIPackage": "",
   "Dependencies": null

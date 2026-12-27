@@ -1,4 +1,4 @@
--- TaiheWuji offline 0.9.23. All positions are absolute map cells after expansion.
+-- TaiheWuji offline 0.9.24. All positions are absolute map cells after expansion.
 local M=GameMain:NewMod("TWJ_Smart22")
 local X=CS.XiaWorld
 local defs={{"Wall","Item_JadeBlock",3},{"Door","Item_JadeBlock",3},{"Bed","Item_DarksteelBlock",3},{"Building_SmallVase","Item_JadeBlock",3},{"Building_ItemShelf","Item_LingCrystalBlock",3},{"Door","Item_JadeBlock",2},{"MedicineTable","Item_DarksteelBlock",3},{"StreetLight","Item_JadeBlock",3},{"HandWorkTable","Item_DarksteelBlock",3},{"PuppetPlace",nil,3},{"Table","Item_DarksteelBlock",3},{"Door","Item_JadeBlock",4},{"Kitchen","Item_DarksteelBlock",3},{"CalligraphyTable","Item_DarksteelBlock",3},{"Building_Screen1","Item_JadeBlock",3},{"Building_BookShelf","Item_JadeBlock",3},{"GuzhengTable","Item_DarksteelBlock",3},{"GoTable","Item_DarksteelBlock",3},{"CageShelf","Item_DarksteelBlock",3},{"Wall","Item_LingCrystalBlock",3},{"Door","Item_LingCrystalBlock",3},{"Building_MagicCushion","Item_LingCrystalBlock",3},{"StreetLight","Item_LingCrystalBlock",3},{"Building_BookShelf","Item_LingCrystalBlock",3},{"Building_SmallVase","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_LingCrystalBlock",3},{"FengShui","Item_DarksteelBlock",3},{"StoneMaker","Item_DarksteelBlock",3},{"Door","Item_LingCrystalBlock",1},{"RefiningCushion","Item_DarksteelBlock",3},{"DanStove","Item_DarksteelBlock",3},{"Building_SacrificialTable","Item_DarksteelBlock",3},{"Building_BookShelf_CangJing","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_JadeBlock",3},{"Wall","Item_DarksteelBlock",3},{"Door","Item_DarksteelBlock",4},{"CalligraphyTable","Item_RoughWoodBlock",3},{"Building_SmallVase","Item_DarksteelBlock",3}}
@@ -125,9 +125,20 @@ local plainRock={RockBrown=true,RockGray=true,LittleRock=true}
 local mineral={RockMarble=true,RockJade=true,RockCinnabar=true,IronOre=true,CopperOre=true,
  SilverOre=true,RockLing=true,Darksteel=true,LingStone=true}
 local ground={Soil=true,Soil_Sand=true,StoneLand=true,FertileSoil=true,SandLand=true,Sand=true,StoneSnow=true}
+-- LittleRock overrides the Kind inherited from RockBase in Plant_Wild.xml.
+local function matches(a,key)
+ local kinds=X.g_emPlantKind
+ return kinds and kinds[key]~=nil and a.def.Plant and a.def.Plant.Kind==kinds[key]
+end
+local function rockKind(a)
+ local n=a.def.Name
+ return plainRock[n] and matches(a,n=="LittleRock" and "LowPlant" or "Mine")
+end
+local wild={Dandelion=true,Flower1=true,Flower2=true,Flower3=true,Flower4=true,Flower5=true,
+ ShiChe=true,Raspberry=true}
 local function rockCheck(c,h,a,t)
  if t.IsWater or num(t.IsFloor)~=0 or not ground[t.Name] or h.pool then return "保護地表" end
- if not (a.def.Plant and X.g_emPlantKind and X.g_emPlantKind.Mine~=nil and a.def.Plant.Kind==X.g_emPlantKind.Mine) then return "岩種未核實" end
+ if not rockKind(a) then return "岩種未核實" end
  if a.AtRoom or a.IsPlayerThing~=false or num(a.Count)~=1 then return "房間或受保護岩石" end
  if a.def.Name~="LittleRock" then
   for x=h.x-1,h.x+1 do for y=h.y-1,h.y+1 do
@@ -136,7 +147,7 @@ local function rockCheck(c,h,a,t)
   end end
  end
 end
-local function classify(a,T,allowRock)
+local function classify(a,T,allowRock,transplant)
  if not a.IsValid or locked(a) then return nil,"使用中" end
  if a.ThingType==T.Item then
   if a.def.Name=="Item_TWJ_Coffer" then return nil,"寶庫" end
@@ -150,6 +161,11 @@ local function classify(a,T,allowRock)
   local n=a.def.Name
   if n=="Grass" or n=="LongGrass" then return "grass" end
   if trees[n] then return "tree" end
+  -- Only full ④/⑧ checks may propose moving additional named plants.
+  if transplant and (wild[n] or n=="TreePear") and not a.AtRoom and a.IsPlayerThing==false
+   and num(a.Count)==1 and matches(a,n=="TreePear" and "HighPlant" or "LowPlant") then
+   return "tree"
+  end
   if plainRock[n] then
    if allowRock then return "rock" end
    return nil,"普通山岩"
@@ -165,7 +181,7 @@ local function free(c,k,x,y,kind)
  for _,p in ipairs(c.threats) do if math.abs(x-p[1])<=8 and math.abs(y-p[2])<=8 then return false end end
  local t=c.map.Terrain:GetTerrain(k)
  if not t or t.IsWater~=false or num(t.IsFloor)~=0 or not c.map:CheckGridWalkAble(k,c.strict) or virtual(c,k) then return false end
- if kind=="tree" and not (t.Fertility+0>0) then return false end
+ if kind=="tree" and (not (t.Fertility+0>0) or (c.transplant and not ground[t.Name])) then return false end
  local a=c.map.Things:GetThingsAtGrid(k)
  if a and num(a.Count)>0 then return false end
  for _,ty in ipairs(c.types) do if at(c,k,ty) then return false end end
@@ -193,7 +209,13 @@ local function existing(c,name)
  local l=c.map.Things:FindBuildingForName(name)
  if l and num(l.Count)>0 then return assert(l[0]) end
 end
+local function sample(h,a)
+ local n=a.def.Name
+ if type(n)~="string" or #n>32 or not n:match("^[%w_]+$") then n="?" end
+ return {name=n,where=n.."("..h.x..","..h.y..")"}
+end
 local function check(c,j)
+ j.obstacle=nil
  local T=c.T
  if c.grassOnly then
   if unsafe(c,j) then return nil,"敵對附近" end
@@ -227,7 +249,9 @@ local function check(c,j)
  local plan={grass={},rock={},tree={},item={}}
  local allowRock=c.rock and j.group~="wonders"
  local function add(a,h,t)
-  local kind,why=classify(a,T,allowRock)
+  local kind,why=classify(a,T,allowRock,c.transplant)
+  if kind=="tree" and not trees[a.def.Name] and
+   (t.IsWater or num(t.IsFloor)~=0 or not ground[t.Name] or h.pool) then return "保護地表" end
   if not kind then return why end
   if kind=="rock" then
    local why=rockCheck(c,h,a,t)
@@ -252,7 +276,10 @@ local function check(c,j)
    local a=assert(l[i])
    if found[num(a.ID)] then return nil,"格資料重複" end
    local why=add(a,h,t)
-   if why then return nil,why end
+   if why then
+    if a.ThingType==T.Plant then j.obstacle=sample(h,a) end
+    return nil,why
+   end
    found[num(a.ID)]=true
   end end
   for _,ty in ipairs(c.movable) do
@@ -280,8 +307,13 @@ local function inc(c,why)
  c.reasons[why]=(c.reasons[why] or 0)+1
 end
 local function saveplan(c,j,p,why)
+ local ob=j.obstacle
+ if ob and not p and why~="使用中" then
+  local prev=c.examples[ob.name]
+  c.examples[ob.name]={hits=(prev and prev.hits or 0)+1,where=prev and prev.where or ob.where}
+ end
  if j.hall and (c.rock or c.grassOnly) then
-  c.hall=p and ("草"..#p.grass.." 岩"..#p.rock) or why
+  c.hall=p and ("草"..#p.grass.." 岩"..#p.rock) or (why..(ob and " "..ob.where or ""))
  end
  if p then
   if c.rock then
@@ -327,7 +359,7 @@ local function seek(c,w)
   if a[1]~=b[1] then return a[1]<b[1] end
   return a[2]<b[2]
  end)
- local seen,first,found={},nil,nil
+ local seen,first,found,ob={},nil,nil,nil
  for i,pos in ipairs(pool) do
   if i%4==0 then coroutine.yield() end
   local a,b=pos[1],pos[2]
@@ -359,11 +391,11 @@ local function seek(c,w)
     end
     if why=="人物動物" or why=="使用中" then found=found or j end
    end
-   first=first or why
+   if not first then first=why ob=j.obstacle end
   end
  end
  if found then reserve(c,found) saveplan(c,found,nil,"人物動物")
- else inc(c,first or "無合適選址") end
+ else saveplan(c,{obstacle=ob},nil,first or "無合適選址") end
 end
 local function scan(c)
  layouts(c)
@@ -388,7 +420,7 @@ local function scan(c)
 end
 local function move(c,r)
  local a=r.a
- assert(num(a.ID)==r.id and num(a.Count)==r.n and num(a.Key)==r.k and a.def.Name==r.name and classify(a,c.T,c.rock)==r.kind)
+ assert(num(a.ID)==r.id and num(a.Count)==r.n and num(a.Key)==r.k and a.def.Name==r.name and classify(a,c.T,c.rock,c.transplant)==r.kind)
  if r.dest then
   local k,x,y=r.dest[1],r.dest[2],r.dest[3]
   c.proposed[k]=nil
@@ -401,6 +433,10 @@ local function move(c,r)
   assert(not at(c,r.k,c.T.Npc) and not at(c,r.k,c.T.Building) and not virtual(c,r.k))
   local present=assert(at(c,r.k,c.T.Plant))
   assert(num(present.ID)==r.id)
+  if r.kind=="rock" then
+   local xy=c.g:Key2P(r.k)
+   assert(not rockCheck(c,{x=num(xy[0]),y=num(xy[1])},a,c.map.Terrain:GetTerrain(r.k)))
+  end
   c.mgr:RemoveThing(a,false,false)
  end
  local old=c.map.Things:GetThingsAtGrid(r.k)
@@ -445,17 +481,30 @@ local function summary(c)
  local out={c.seed.." · "..c.n.."格",c.now}
  if c.scanned then
   out[#out+1]=(c.clear and "預檢可清 " or "預檢可建 ")..c.by.rooms.."院 "..c.by.wonders.."奇觀 "..c.by.outer.."組，已有"..c.had.." 待查"..c.wait
-  out[#out+1]="預計清草"..c.est.grass.." 移樹"..c.est.tree.." 搬物"..c.est.item..(c.rock and " 清岩"..c.est.rock or "")
+  out[#out+1]="預計清草"..c.est.grass..(c.transplant and " 移植" or " 移樹")..c.est.tree.." 搬物"..c.est.item..(c.rock and " 清岩"..c.est.rock or "")
   if c.hall then out[#out+1]="正殿預檢 "..c.hall end
   if #c.coords>0 then out[#out+1]="改址"..c.shift.." "..table.concat(c.coords," ") end
  end
  if c.build then
-  out[#out+1]="完成"..c.done.."區 "..(c.clear and "未建造" or (c.pieces.."件")).."，清草"..c.used.grass..(c.rock and " 清岩"..c.used.rock or "")..(c.clear and "" or " 移樹"..c.used.tree.." 搬物"..c.used.item)
+  out[#out+1]="完成"..c.done.."區 "..(c.clear and "未建造" or (c.pieces.."件")).."，清草"..c.used.grass..(c.rock and " 清岩"..c.used.rock or "")..(c.clear and "" or (c.transplant and " 移植" or " 移樹")..c.used.tree.." 搬物"..c.used.item)
  end
  local reasons={}
  for k,v in pairs(c.reasons) do reasons[#reasons+1]=k..v end
  table.sort(reasons)
  if #reasons>0 then out[#out+1]="略過首因 "..table.concat(reasons," ") end
+ if c.scanned and not c.build then
+  local rank={}
+  for _,e in pairs(c.examples) do rank[#rank+1]=e end
+  table.sort(rank,function(a,b)
+   if a.hits~=b.hits then return a.hits>b.hits end
+   return a.where<b.where
+  end)
+  if #rank>0 then
+   local hits={}
+   for i=1,math.min(2,#rank) do hits[i]=rank[i].where.."×"..rank[i].hits end
+   out[#out+1]="受阻例 "..table.concat(hits," ")
+  end
+ end
  return table.concat(out,"\n")
 end
 local function finish(msg)
@@ -480,7 +529,7 @@ local function start(mode,scope)
  local seed=ok and type(s)=="string" and s~="" and #s<=96 and not s:find("[<>%c]") and s or "種子未讀到"
  if seed==candidate then seed=seed.."（建議種子）" end
  local T=X.g_emThingType
- local c={seed=seed,n=n,map=map,g=g,T=T,o=math.floor((n-121)/2)-1,types={T.Item,T.Plant,T.Npc,T.Building},movable={T.Item,T.Plant},
+ local c={examples={},transplant=rock and not clear,seed=seed,n=n,map=map,g=g,T=T,o=math.floor((n-121)/2)-1,types={T.Item,T.Plant,T.Npc,T.Building},movable={T.Item,T.Plant},
   mgr=X.ThingMgr.Instance,grassOnly=mode=="grass23",build=mode=="grass23" or mode=="build" or mode=="clear23" or mode=="build23",rock=rock,clear=clear,empty=0,scope=scope,strict=false,res={},fixed={},work={},taken={},proposed={},reasons={},
   used={tree=0,item=0,grass=0,rock=0},est={tree=0,item=0,grass=0,rock=0},coords={},by={rooms=0,wonders=0,outer=0},
   ready=0,had=0,done=0,pieces=0,shift=0,wait=0,index=1,now="等待解除暫停"}
