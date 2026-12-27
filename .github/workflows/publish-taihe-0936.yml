@@ -1,0 +1,48 @@
+name: Publish TaiheWuji 0.9.36 once
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-taihe-0936.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.before == '1d96078983491d479a094f2234cda93aa493209c'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish verified 0.9.36 and check prior tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/commits/1d96078983491d479a094f2234cda93aa493209c --jq '.tree.sha')" = '865c48dc3b6dd1e4606afe323b39903d4f329ca5'
+          check_release() {
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/tags/$1 --jq '.tag_name')" = "$1"
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/ref/tags/$1 --jq '.object.sha')" = "$2"
+          }
+          check_release 0.9.35 a2629e6973215ae3e3d379ab9be33f7513dfcbfb
+          check_release 0.9.34 4f7a8a8949923b95ad7ca97ee681dcb4f5f62218
+          gh release create 0.9.36 --repo vr2jc485wg-stack/TaiheWuji --target 1d96078983491d479a094f2234cda93aa493209c --title '太和仙宮 · 九劫試煉 0.9.36 精簡版' --notes "$(printf '%b' '0.9.36 精簡版 · iPad 測試。全宮預覽會列出受阻水格的座標、地形和原因。改善普通水格判斷，奇觀優先全乾地，外圍空置的普通水面可保留。增加裂縫候選位置。只遷移經核實的普通野獸，敵獸須與預覽的個體和原格相符，無安全落點就略過。保留弟子和靈寵。\n\n已清場的五行八卦存檔請先另存副本。太和仙宮寶庫 → 仙宮營造 → ③預覽全宮，關窗解除暫停，再按⑤查看結果。不用重做①②。④確認建造會永久改動地形及移動物件。若中斷請勿存檔，重讀備份。\n\n54 項離線模擬測試通過，實際可建數與遊戲內效果待 iPad 驗證。')" --latest
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/latest --jq '.tag_name')" = '0.9.36'
+          check_release 0.9.36 1d96078983491d479a094f2234cda93aa493209c
+          check_release 0.9.35 a2629e6973215ae3e3d379ab9be33f7513dfcbfb
+          check_release 0.9.34 4f7a8a8949923b95ad7ca97ee681dcb4f5f62218
+      - name: Verify release download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api repos/vr2jc485wg-stack/TaiheWuji/zipball/0.9.36 > "$RUNNER_TEMP/mod.zip"
+          python3 - <<'PY'
+          import pathlib, os, zipfile, json
+          z=zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"mod.zip")
+          assert z.testzip() is None
+          files={p.split("/",1)[1]:z.read(p) for p in z.namelist() if not p.endswith("/")}
+          assert len(files)==122 and "0.9.36" in json.loads(files["Info.json"])["Desc"]
+          assert b"fill35" in files["Scripts/TWJ_Smart22.lua"] and "更多功能及停止" in files["Settings/MapStories/TWJ_Architect.xml"].decode()
+          import hashlib
+          for p,sha in {"Info.json":"fbf8917af5092767dc117b9e3770f403dd0439af","README.md":"2ea98e404bef92384237a47218b913b023d1a7ca","Scripts/TWJ_Smart22.lua":"685e61a9ca5e4053b141d8111d73d7ac4408baa6","Settings/MapStories/TWJ_Architect.xml":"4883a139fa10f85470f212e3ff2af59919fecccc"}.items():
+              data=files[p]
+              assert hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()==sha
+          PY
