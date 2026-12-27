@@ -3,15 +3,37 @@ local X=CS.XiaWorld
 local ids={{76018202,76018201,"無極","YGTiger"},{76018204,76018203,"無山","YGCattle"},{76018209,76018208,"無天","YGBear"},{76018207,76018205,"無渡","Human"},
  {200131,1043,"分米倉木",nil,200132},{200189,1071,"提拉米蘇",nil,200190},
  {200177,1065,"陸夫人",nil,200178},{200185,1069,"申申如也",nil,200186},{200197,1075,"飛羽仙狂",nil,200198}}
+-- Exact mod IDs only. YaoGuai may substitute story 310001 for the adult slot.
+local traits={
+ {{"DeepPotential","慧根"},{"LunHui_17","劍癡"}},
+ {{"TWJ_Mountain","不動如山"}},
+ {{"TWJ_Sky","裂天爪"}}
+}
+local function rid(n)
+ local ok,k=pcall(function()return n.Reaincarnate end)
+ if ok then return tonumber(k) end
+end
+local function hasStory(n,id)
+ local b=n.PropertyMgr.BackStory
+ if b then for k=0,b.Length-1 do if b[k] and b[k].ID==id then return true end end end
+ return false
+end
 local function match(n)
  if not n or not n.PropertyMgr then return end
- local a=n.PropertyMgr.BackStory
- if not a then return end
- local b={}
- for i=0,a.Length-1 do if a[i] and a[i].ID then b[a[i].ID]=true end end
- for j,v in ipairs(ids) do
-  if b[v[1]] and ((v[5] and b[v[5]]) or (v[4] and n.Race and n.Race.Name==v[4])) then return j end
+ local token=rid(n)
+ for i,v in ipairs(ids) do
+  if token==v[2] and v[4] then
+   if n.Race and n.Race.Name==v[4] then return i end
+   return
+  end
  end
+ for i,v in ipairs(ids) do
+  if hasStory(n,v[1]) and ((v[5] and hasStory(n,v[5])) or (v[4] and n.Race and n.Race.Name==v[4])) then return i end
+ end
+end
+function M:Identifies(n,story)
+ local i=match(n)
+ return i~=nil and ids[i][1]==story
 end
 local laws={
  {"Body_Gong_1","太古形意六合真体","YaoZuJueQi"},
@@ -60,11 +82,91 @@ local function census()
  for i=0,list.Count-1 do
   local n=list[i]
   local j=match(n)
-  if j and not n.IsDeath then team[j]=n end
+  if j and not n.IsDeath then
+   if team[j] and j<=3 then error("duplicate Taihe founder") end
+   team[j]=n
+  end
  end
  return team
 end
 local function day()return tonumber(tostring(X.World.Instance.DayCount))end
+local function hasFeature(pm,key)
+ local list=pm.FeatureList
+ if list then
+  for i=0,list.Count-1 do
+   if list[i] and list[i].Name==key then return true end
+  end
+ end
+ local v=pm:CheckFeature(key)
+ assert(type(v)=="boolean")
+ return v
+end
+local function applyStory(n,j)
+ local id=ids[j][1]
+ if hasStory(n,id) or not hasStory(n,310001) or rid(n)~=ids[j][2] then return end
+ local marker="s"..id
+ if M.attempt[marker] then return end
+ local def=X.NpcMgr.Instance:GetStory(id)
+ if not def or def.ID~=id or def.Race~=ids[j][4] or not n.PropertyMgr.EffectStory then return end
+ -- An effect can partially apply even on error. Never call twice in this save.
+ M.attempt[marker]=true
+ n.PropertyMgr:EffectStory(def,false)
+end
+local function restoreOne(n,j)
+ local pm=n.PropertyMgr
+ pcall(applyStory,n,j)
+ for _,pair in ipairs(traits[j]) do
+  pcall(function()
+   local marker="f"..j..pair[1]
+   if M.attempt[marker] or hasFeature(pm,pair[1]) or not pm.AddFeature then return end
+   local f=X.NpcMgr.Instance.FeatureMgr:GetDef(pair[1])
+   if not f or f.Name~=pair[1] then return end
+   M.attempt[marker]=true
+   pm:AddFeature(pair[1])
+  end)
+ end
+end
+local function report(team)
+ local lines={}
+ for j=1,3 do
+  local n=team[j]
+  if not n then lines[j]=ids[j][3].." 未識別"
+  else
+   local row={ids[j][3],hasStory(n,ids[j][1]) and "歷世✓" or "歷世未確認"}
+   for _,f in ipairs(traits[j]) do
+    local ok,yes=pcall(hasFeature,n.PropertyMgr,f[1])
+    row[#row+1]=f[2]..(ok and (yes and "✓" or "缺") or "？")
+   end
+   lines[j]=table.concat(row," ")
+  end
+ end
+ return table.concat(lines,"\n")
+end
+local function recoverCoffer(n)
+ if M.attempt.coffer then return end
+ local name="Item_TWJ_Coffer"
+ local mgr=X.ThingMgr.Instance
+ local map=X.World.Instance.map
+ local all=mgr:GetThingList(X.g_emThingType.Item,name)
+ if not all or type(all.Count)~="number" then return end
+ if all.Count>0 or map.Things:CheckItemCount(name,1)==true then M.attempt.coffer=true return end
+ if map.Things:CheckItemCount(name,1)~=false then return end
+ local def=mgr:GetDef(X.g_emThingType.Item,name,false)
+ if not def or def.Name~=name then return end
+ local k=map:GetWalkableAround(n.Key,4,true)
+ if not k or k<=0 or not map:CheckKeyVaild(k) or not map:CheckGridWalkAble(k,true) then return end
+ M.attempt.coffer=true
+ mgr:AddItemThing(k,name,map,1,false)
+end
+local function repair(team,coffer)
+ local d=day()
+ if not d or d<0 or d>1 or not team[1] then return false end
+ for j=1,3 do
+  if team[j] then restoreOne(team[j],j) end
+ end
+ if coffer then pcall(recoverCoffer,team[1]) end
+ return true
+end
 local patched
 local function fix()
  local v=X.RuntimeVar.Var
@@ -98,7 +200,7 @@ local function track()
 end
 local function reset()
  _G.TWJ99pick=nil
- M.seen={} M.off=false M.home=false M.tick=0 M.loaded=false M.nextJoin=2
+ M.attempt={} M.seen={} M.off=false M.home=false M.tick=0 M.loaded=false M.nextJoin=2
 end
 reset()
 function M:OnEnter()pcall(track)end
@@ -109,13 +211,21 @@ function M:OnLoad(d)
  reset() self.loaded=true
  if type(d)=="table" then
   self.off=d.off==true self.home=d.home==true
+  if type(d.attempt)=="table" then self.attempt=d.attempt end
   if type(d.seen)=="table" then self.seen=d.seen end
  end
 end
-function M:OnSave()return {seen=self.seen,off=self.off,home=self.home}end
+function M:OnSave()return {attempt=self.attempt,seen=self.seen,off=self.off,home=self.home}end
 function M:OnStep(dt)
  self.tick=self.tick+1
  if self.tick==1 or (self.tick%60==0 and self.tick<=600) then pcall(track) end
+ if self.tick==10 or self.tick==120 or self.tick==600 then
+  pcall(function()
+   if GameMain.IsLoading and GameMain:IsLoading() then return end
+   local d=day()
+   if d and d>=0 and d<=1 then repair(census(),self.tick>=120) end
+  end)
+ end
  if self.loaded or self.tick>600 or self.tick%10~=0 then return end
  pcall(function()
   local t=day()
@@ -133,6 +243,11 @@ function M:action(j,ctx)
  if j==-2 then self.off=false fix() return "已請求修正。耐久倍率 "..tostring(X.RuntimeVar.Var.BuildHpScale) end
  track()
  local p=census()
+ if j==-5 then return report(p) end
+ if j==-6 then
+  if not repair(p,false) then return "限首日，須先識別本門無極。" end
+  return report(p)
+ end
  if j==0 then
   local names={}
   for i,v in ipairs(ids)do names[i]=v[3]..(p[i] and "✓" or "未在場")end
@@ -173,5 +288,6 @@ function M:action(j,ctx)
  if not arrived and not joined then return "尚未確認接應。查名冊後首日可再試。" end
  assert(arrived and (not joined or match(joined)==j))
  self.seen[tostring(j)]=true
+ if j<=3 then pcall(restoreOne,arrived,j) end
  return v[3].."已到場。請確認弟子欄、特性、化形倒數，另存再重讀核對。"
 end

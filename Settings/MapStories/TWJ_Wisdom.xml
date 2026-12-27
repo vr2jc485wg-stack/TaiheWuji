@@ -7,10 +7,14 @@
  local prefix=data[2]
  local bs=n.PropertyMgr.BackStory
  local match=false
- for i=0,bs.Length-1 do
+ for i=0,(bs and bs.Length or 0)-1 do
   if bs[i] and bs[i].ID==data[1] then match=true end
  end
- if not match then return "未找到太和指定背景，未改動。" end
+ if not match then
+  local founders=GameMain and GameMain:GetMod("TWJ_Founders",true)
+  match=founders and founders.Identifies and founders:Identifies(n,data[1])
+ end
+ if not match then return "輪迴者編號與背景均未確認，未改動。" end
  local a=n.AnimalHumanFrom
  if not a or a.state~=0 or not a.thinkFinals then return "只限未渡化形劫並有靈智紀錄的角色。" end
  local list=a.thinkFinals

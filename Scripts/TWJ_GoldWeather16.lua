@@ -34,12 +34,18 @@ local function owner(m)
  for i=0,a.Count-1 do
   local u=a[i]
   if u and u.IsAlive and u.IsDeath==false and u.Race.Name=="YGTiger" then
+   local ownerMatch=false
    local bs=u.PropertyMgr.BackStory
-   for j=0,bs.Length-1 do
-    if bs[j] and bs[j].ID==76018202 then
-     check(not n or n.ID==u.ID,"無極身分重複。")
-     n=u
-    end
+   if bs then
+    for j=0,bs.Length-1 do if bs[j] and bs[j].ID==76018202 then ownerMatch=true end end
+   end
+   if not ownerMatch then
+    local founders=GameMain:GetMod("TWJ_Founders",true)
+    ownerMatch=founders and founders.Identifies and founders:Identifies(u,76018202)
+   end
+   if ownerMatch then
+    check(not n or n.ID==u.ID,"無極身分重複。")
+    n=u
    end
   end
  end
