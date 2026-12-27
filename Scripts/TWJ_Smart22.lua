@@ -1,4 +1,4 @@
--- TaiheWuji iPad test 0.9.32. All positions are absolute map cells after expansion.
+-- TaiheWuji iPad test 0.9.33. All positions are absolute map cells after expansion.
 local M=GameMain:NewMod("TWJ_Smart22")
 local X=CS.XiaWorld
 local defs={{"Wall","Item_JadeBlock",3},{"Door","Item_JadeBlock",3},{"Bed","Item_DarksteelBlock",3},{"Building_SmallVase","Item_JadeBlock",3},{"Building_ItemShelf","Item_LingCrystalBlock",3},{"Door","Item_JadeBlock",2},{"MedicineTable","Item_DarksteelBlock",3},{"StreetLight","Item_JadeBlock",3},{"HandWorkTable","Item_DarksteelBlock",3},{"PuppetPlace",nil,3},{"Table","Item_DarksteelBlock",3},{"Door","Item_JadeBlock",4},{"Kitchen","Item_DarksteelBlock",3},{"CalligraphyTable","Item_DarksteelBlock",3},{"Building_Screen1","Item_JadeBlock",3},{"Building_BookShelf","Item_JadeBlock",3},{"GuzhengTable","Item_DarksteelBlock",3},{"GoTable","Item_DarksteelBlock",3},{"CageShelf","Item_DarksteelBlock",3},{"Wall","Item_LingCrystalBlock",3},{"Door","Item_LingCrystalBlock",3},{"Building_MagicCushion","Item_LingCrystalBlock",3},{"StreetLight","Item_LingCrystalBlock",3},{"Building_BookShelf","Item_LingCrystalBlock",3},{"Building_SmallVase","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_LingCrystalBlock",3},{"FengShui","Item_DarksteelBlock",3},{"StoneMaker","Item_DarksteelBlock",3},{"Door","Item_LingCrystalBlock",1},{"RefiningCushion","Item_DarksteelBlock",3},{"DanStove","Item_DarksteelBlock",3},{"Building_SacrificialTable","Item_DarksteelBlock",3},{"Building_BookShelf_CangJing","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_JadeBlock",3},{"Wall","Item_DarksteelBlock",3},{"Door","Item_DarksteelBlock",4},{"CalligraphyTable","Item_RoughWoodBlock",3},{"Building_SmallVase","Item_DarksteelBlock",3}}
@@ -863,24 +863,6 @@ local function class32(c,h,a)
  -- In unzoned wilderness ownership/glow alone does not establish a cultivated plant.
  return "flora",(a.IsPlayerThing and "歸屬標記" or "")..(a.GlowPlant and "發光標記" or "")
 end
-local function landing32(c,d)
- return d and not c.buffer[d.x*c.n+d.y] and free(c,d.k,d.x,d.y,"box") and openPlot29(d.k)
-end
-local function spot32(c,h)
- -- Leave the south-west 21 by 21 wonder site free.
- local size=math.min(32,math.floor(c.n/5))
- for i=c.cursor32,size*size-1 do
-  c.cursor32=i+1
-  if i%40==39 then coroutine.yield() end
-  local x,y=2+i%size,2+math.floor(i/size)
-  if x>22 or y>22 then
-   local k=key(c,x,y)
-   local d={x=x,y=y,k=k}
-   if not c.dest[k] and landing32(c,d) then c.dest[k]=true return d end
-  end
- end
- return spot27(c,h)
-end
 local function plan32(c,h,a)
  local id=num(a.ID)
  if c.seen32[id] then return end
@@ -893,9 +875,8 @@ local function plan32(c,h,a)
  local r={name=a.def.Name,h=h,id=id,kind=kind,owned=a.IsPlayerThing,glow=a.GlowPlant}
  c.seen32[id]=true
  if kind=="box" then
-  r.to=spot32(c,h)
   c.boxes32[#c.boxes32+1]=r
-  note29(c,h,a,r.to and ("⑥搬至"..r.to.x..","..r.to.y.." 失敗清箱") or "⑥無落點清箱")
+  note29(c,h,a,"⑥原地永久清箱")
  else
   c.plants32[#c.plants32+1]=r
   if why~="" then c.flags32=c.flags32+1 note29(c,h,a,"⑥清 "..why) end
@@ -1007,9 +988,9 @@ local function report29(c)
  if c.build then
   local n=c.actual
   local out={c.mode30,c.now,
-   "已移獸"..c.moved.." 搬箱"..n.box.." 清植物"..n.flora.." 岩"..n.rock.." 礦"..n.ore.." 略過"..c.skipped}
+   "已移獸"..c.moved.." 清植物"..n.flora.." 岩"..n.rock.." 礦"..n.ore.." 略過"..c.skipped}
   if c.fast32 then
-   out[3]="清植物"..n.flora.." 搬箱"..n.box.." 清箱"..c.deleted32.." 略過"..c.skipped
+   out[3]="清植物"..n.flora.." 清箱"..c.deleted32.." 略過"..c.skipped
   end
   if c.wait30 then out[#out+1]="核對 "..c.subject30 end
   if c.noBoxes30 then out[#out+1]="本次保留貨箱"..c.planned.box end
@@ -1018,8 +999,8 @@ local function report29(c)
  local out={"施工區擴大清場 · 48院及8組",c.now}
  if c.scanned then
   local p=c.planned
-  out[#out+1]="⑥清植物"..#c.plants32.."（標記"..c.flags32.."）貨箱"..#c.boxes32
-  out[#out+1]="先搬，無落點或確認未動就永久清箱。"
+  out[#out+1]="⑥清植物"..#c.plants32.."（標記"..c.flags32.."）清箱"..#c.boxes32
+  out[#out+1]="⑥原地永久清箱，不搬箱、不掉物。"
   out[#out+1]="⑧移野獸"..#c.animals.." 留箱"..p.box.." 清植物"..p.flora.." 岩"..p.rock
   local kinds={}
   for n,label in pairs(ore29) do
@@ -1029,7 +1010,7 @@ local function report29(c)
   out[#out+1]="清礦"..p.ore.." "..table.concat(kinds," ")
   out[#out+1]="正殿礦"..c.hallCount.." "..(c.firstOre or "")
   out[#out+1]="⑥⑧永久清除，不掉物。⑦明細。"
-  if c.unknown+c.noSpace>0 then out[#out+1]="無落點"..c.noSpace.." 讀取異常"..c.unknown end
+  if c.unknown+c.noSpace>0 then out[#out+1]="⑧野獸無落點"..c.noSpace.." 讀取異常"..c.unknown end
  end
  return table.concat(out,"\n")
 end
@@ -1045,7 +1026,7 @@ local function same32(c,r)
 end
 local function erase32(c,r,a)
  c.stage30=r.kind=="box" and "清箱呼叫" or "清植物呼叫"
- c.wait30={r=r,ticks=0,erase32=true}
+ c.wait30={r=r,ticks=0}
  c.mgr:RemoveThing(a,false,false)
 end
 local function stillListed32(c,k,id)
@@ -1058,55 +1039,23 @@ local function verify32(c,q)
  local k=r.h.k
  local a=at(c,k,c.T.Plant)
  local absent=not a and not stillListed32(c,k,r.id)
- if q.erase32 then
-  c.stage30=r.kind=="box" and "清箱核對" or "清植物核對"
-  if absent then
-   if r.kind=="box" then c.deleted32=c.deleted32+1 else c.actual.flora=c.actual.flora+1 end
-   c.wait30=nil
-   return true
-  end
- else
-  c.stage30="搬箱核對"
-  local to=r.to.k
-  local b=at(c,to,c.T.Plant)
-  if absent and b and b.IsValid and b.def.Name=="Box_Cargo" and num(b.ID)==r.id and num(b.Key)==to
-    and q.ref.IsValid and num(q.ref.Key)==to and stillListed32(c,to,r.id) then
-   c.actual.box=c.actual.box+1
-   c.wait30=nil
-   return true
-  end
-  -- A partial move, changed grid, or inconsistent reference must never trigger deletion.
-  if not (a and a.IsValid and num(a.ID)==r.id and num(a.Key)==k and stillListed32(c,k,r.id)
-    and q.ref.IsValid and num(q.ref.Key)==k and not b and not stillListed32(c,to,r.id)) then q.uncertain=true end
-  if q.ticks>=12 then
-   if q.uncertain then error("box state unclear; no deletion") end
-   danger(c)
-   local original,why=same32(c,r)
-   if not original or not landing32(c,r.to) then
-    c.wait30=nil c.skipped=c.skipped+1
-    c.notes[#c.notes+1]=r.name.."("..r.h.x..","..r.h.y..") "..(why or "落點已變")
-    return true
-   end
-   erase32(c,r,original)
-   return false
-  end
+ c.stage30=r.kind=="box" and "清箱核對" or "清植物核對"
+ if absent then
+  if r.kind=="box" then c.deleted32=c.deleted32+1 else c.actual.flora=c.actual.flora+1 end
+  c.wait30=nil
+  return true
  end
  if q.ticks>=12 then error("removal not verified") end
  q.ticks=q.ticks+1
  c.now=c.stage30.." "..q.ticks.."/12"
  return false
 end
-local function apply32(c,r)
- local a,why=same32(c,r)
+local function apply33(c,r)
+ -- Only a read-only precheck can be skipped. Never retry a removal after issuing it.
+ local ok,a,why=pcall(same32,c,r)
+ if not ok then return false,"資料未核實" end
  if not a then return false,why end
- if r.kind=="box" and r.to then
-  if not landing32(c,r.to) then return false,"落點已變" end
-  c.stage30="搬箱呼叫"
-  c.wait30={r=r,ticks=0,ref=a}
-  a:SetPostion(r.to.k,false,true,false,true)
- else
-  erase32(c,r,a)
- end
+ erase32(c,r,a)
  return verify32(c,c.wait30)
 end
 local function verify30(c)
@@ -1383,7 +1332,7 @@ local function start(mode,scope)
  if mode=="wild27" then
   if scope=="deep29" then
    c.deep29=true c.notes={} c.hallCount=0
-   c.boxes32={} c.plants32={} c.flags32=0 c.seen32={} c.cursor32=0 c.deleted32=0
+   c.boxes32={} c.plants32={} c.flags32=0 c.seen32={} c.deleted32=0
    c.planned={ore=0,rock=0,box=0,flora=0} c.actual={ore=0,rock=0,box=0,flora=0}
   end
   if not map.NoFog and not c.deep29 and scope~="reveal" then return "未確認揭霧。請選動植物清場①揭霧並預覽。" end
@@ -1416,15 +1365,15 @@ function M:Smart22(op,scope)
   if scope=="reveal" then return start("wild27","reveal") end
   if scope=="inspect" then return start("wild27","grounds") end
   local c=self.pending27
-  if scope=="clear29" or scope=="box30" then return "舊操作已停用。⑤預覽、⑥清植物及處理貨箱，⑧清場保留箱。" end
-  local deep=scope=="keep30" or scope=="direct32"
+  if scope=="clear29" or scope=="box30" or scope=="direct32" then return "舊操作已停用。⑤預覽、⑥永久清植物及貨箱，⑧清場保留箱。" end
+  local deep=scope=="keep30" or scope=="direct33"
   if c and (deep~=(c.deep29==true)) then return "預覽與確認不符，⑤配⑥或⑧，①配②。未清場。" end
   self.pending27=nil
   if (scope~="confirm" and not deep) or not c or not c.complete or c.map~=X.World.Instance.map or c.n~=num(X.GridMgr.Inst.Size)
     or not home(c.map) or not c.map.NoFog then return "本圖未有可用的清場預覽，擴大清場請選⑤，一般清場選①。" end
-  if scope=="direct32" then
+  if scope=="direct33" then
    c.fast32=true
-   c.mode30="施工區清植物及處理貨箱"
+   c.mode30="施工區永久清植物及貨箱"
    c.animals={}
    c.flora=c.plants32
    for _,a in ipairs(c.boxes32) do c.flora[#c.flora+1]=a end
@@ -1498,7 +1447,7 @@ local function step(c)
    if not r then return finish("清場結束，未建造。") end
    if c.deep29 then target30(c,r,animal and "野獸遷移" or "物件複查") end
    if c.deep29 and not animal then
-    local apply=c.fast32 and apply32 or apply29
+    local apply=c.fast32 and apply33 or apply29
     local good,why=apply(c,r)
     if c.wait30 then return end
     if not good then
@@ -1586,7 +1535,7 @@ function M:OnStep(dt)
     c.failure30=table.concat({"已中斷，勿存檔，重讀備份。",
      c.mode30.." 第"..c.index.."/"..(#c.animals+#c.flora).."項",
      stage.." "..(c.subject30 or ""),why,
-     "已核對 移獸"..c.moved.." 搬箱"..n.box.." 清箱"..c.deleted32.." 植物"..n.flora.." 岩"..n.rock.." 礦"..n.ore.." 略過"..c.skipped},"\n")
+     "已核對 移獸"..c.moved.." 清箱"..c.deleted32.." 植物"..n.flora.." 岩"..n.rock.." 礦"..n.ore.." 略過"..c.skipped},"\n")
    end
    finish(c.now.."中斷，"..(c.strict and "勿存檔，重讀備份。" or "尚未施工。"))
   end
