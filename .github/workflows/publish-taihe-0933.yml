@@ -1,0 +1,48 @@
+name: Publish TaiheWuji 0.9.33 once
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-taihe-0933.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.before == '76724bef022d0aeee6dce235c736b48d58089704'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Publish verified 0.9.33 and preserve previous releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/commits/76724bef022d0aeee6dce235c736b48d58089704 --jq '.tree.sha')" = 'b1274149497fe97065153492386ca9129408aae7'
+          check_release() {
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/tags/$1 --jq '.tag_name')" = "$1"
+            test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/git/ref/tags/$1 --jq '.object.sha')" = "$2"
+          }
+          check_release 0.9.32 50ae9bffc4d815c7a57595d8cc9d215b67874fbf
+          check_release 0.9.31 b31e4b645e478cf3a52edcc4a1a7ab1ab2572c3f
+          gh release create 0.9.33 --repo vr2jc485wg-stack/TaiheWuji --target 76724bef022d0aeee6dce235c736b48d58089704 --title '太和仙宮 · 九劫試煉 0.9.33' --notes "$(printf '%b' 'iPad 測試版。施工區⑥改為原地永久清除預覽中的合資格植物和陳舊貨箱 Box_Cargo，不搬箱、不掉物、不建造。清除前逐格複核，保留弟子、寶庫、地面物資、殘骸、受保護或無法核實的貨箱。要保留貨箱可另選施工區⑧。\n\n請用搬箱中斷前已清場的五行八卦存檔副本。太和仙宮寶庫 → 仙宮營造 → ⑨智能清場及建造 → ②全宮／五行八卦清場 → ⑨施工區清場 → ⑤預覽。核對後回施工區⑥永久清植物及貨箱（不搬箱）。每次關窗並解除暫停，回智能清場及建造⑦查看結果。完成後可回全宮④預覽。若中斷，勿存檔，重讀備份。\n\n離線模擬已通過，包括28株植物與6個貨箱，仍待iPad實測。')" --latest
+          test "$(gh api repos/vr2jc485wg-stack/TaiheWuji/releases/latest --jq '.tag_name')" = '0.9.33'
+          check_release 0.9.33 76724bef022d0aeee6dce235c736b48d58089704
+          check_release 0.9.32 50ae9bffc4d815c7a57595d8cc9d215b67874fbf
+          check_release 0.9.31 b31e4b645e478cf3a52edcc4a1a7ab1ab2572c3f
+      - name: Verify release download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api repos/vr2jc485wg-stack/TaiheWuji/zipball/0.9.33 > "$RUNNER_TEMP/mod.zip"
+          python3 - <<'PY'
+          import pathlib, os, zipfile, json
+          z=zipfile.ZipFile(pathlib.Path(os.environ["RUNNER_TEMP"])/"mod.zip")
+          assert z.testzip() is None
+          files={p.split("/",1)[1]:z.read(p) for p in z.namelist() if not p.endswith("/")}
+          assert len(files)==122 and "0.9.33" in json.loads(files["Info.json"])["Desc"]
+          assert b"apply33" in files["Scripts/TWJ_Smart22.lua"] and "永久清植物及貨箱（不搬箱）" in files["Settings/MapStories/TWJ_Architect.xml"].decode()
+          import hashlib
+          for path,sha in {"Info.json":"c5149f0ff9ba1c12db7d09d480673f98c1ea739e","README.md":"692a49d78ffd59bdb0579af8d12d918b85cbd648","Scripts/TWJ_Smart22.lua":"ac31dc30944a79bd8ffdf268143e43edf731467a","Settings/MapStories/TWJ_Architect.xml":"0029a8c8b8152a59aca4365c4206795f552ab8e7"}.items():
+              data=files[path]
+              assert hashlib.sha1(b"blob "+str(len(data)).encode()+b"\0"+data).hexdigest()==sha
+          PY
