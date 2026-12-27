@@ -1,4 +1,4 @@
--- TaiheWuji iPad test 0.9.29. All positions are absolute map cells after expansion.
+-- TaiheWuji iPad test 0.9.30. All positions are absolute map cells after expansion.
 local M=GameMain:NewMod("TWJ_Smart22")
 local X=CS.XiaWorld
 local defs={{"Wall","Item_JadeBlock",3},{"Door","Item_JadeBlock",3},{"Bed","Item_DarksteelBlock",3},{"Building_SmallVase","Item_JadeBlock",3},{"Building_ItemShelf","Item_LingCrystalBlock",3},{"Door","Item_JadeBlock",2},{"MedicineTable","Item_DarksteelBlock",3},{"StreetLight","Item_JadeBlock",3},{"HandWorkTable","Item_DarksteelBlock",3},{"PuppetPlace",nil,3},{"Table","Item_DarksteelBlock",3},{"Door","Item_JadeBlock",4},{"Kitchen","Item_DarksteelBlock",3},{"CalligraphyTable","Item_DarksteelBlock",3},{"Building_Screen1","Item_JadeBlock",3},{"Building_BookShelf","Item_JadeBlock",3},{"GuzhengTable","Item_DarksteelBlock",3},{"GoTable","Item_DarksteelBlock",3},{"CageShelf","Item_DarksteelBlock",3},{"Wall","Item_LingCrystalBlock",3},{"Door","Item_LingCrystalBlock",3},{"Building_MagicCushion","Item_LingCrystalBlock",3},{"StreetLight","Item_LingCrystalBlock",3},{"Building_BookShelf","Item_LingCrystalBlock",3},{"Building_SmallVase","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_LingCrystalBlock",3},{"FengShui","Item_DarksteelBlock",3},{"StoneMaker","Item_DarksteelBlock",3},{"Door","Item_LingCrystalBlock",1},{"RefiningCushion","Item_DarksteelBlock",3},{"DanStove","Item_DarksteelBlock",3},{"Building_SacrificialTable","Item_DarksteelBlock",3},{"Building_BookShelf_CangJing","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_JadeBlock",3},{"Wall","Item_DarksteelBlock",3},{"Door","Item_DarksteelBlock",4},{"CalligraphyTable","Item_RoughWoodBlock",3},{"Building_SmallVase","Item_DarksteelBlock",3}}
@@ -767,7 +767,20 @@ local function scan29(c,cells)
  end
  M.details29={map=c.map,lines=c.notes,page=0}
 end
+local function target30(c,r,stage)
+ c.stage30=stage
+ c.subject30=r and (r.name.."("..r.h.x..","..r.h.y..")") or ""
+end
 local function report29(c)
+ if c.failure30 then return c.failure30 end
+ if c.build then
+  local n=c.actual
+  local out={c.mode30,c.now,
+   "已移獸"..c.moved.." 搬箱"..n.box.." 清植物"..n.flora.." 岩"..n.rock.." 礦"..n.ore.." 略過"..c.skipped}
+  if c.wait30 then out[#out+1]="核對 "..c.subject30 end
+  if c.noBoxes30 then out[#out+1]="本次保留貨箱"..c.planned.box end
+  return table.concat(out,"\n")
+ end
  local out={"施工區擴大清場 · 48院及8組",c.now}
  if c.scanned then
   local p=c.planned
@@ -779,13 +792,33 @@ local function report29(c)
   table.sort(kinds)
   out[#out+1]="清礦"..p.ore.." "..table.concat(kinds," ")
   out[#out+1]="正殿礦"..c.hallCount.." "..(c.firstOre or "")
-  if c.build then
-   local n=c.actual
-   out[#out+1]="已移獸"..c.moved.." 搬箱"..n.box.." 清植物"..n.flora.." 岩"..n.rock.." 礦"..n.ore.." 略過"..c.skipped
-  else out[#out+1]="⑥永久清除，不掉物。⑦明細" end
+  out[#out+1]="⑧不搬箱，⑨只搬箱。⑥⑧永久清礦草岩。"
   if c.unknown+c.noSpace>0 then out[#out+1]="無落點"..c.noSpace.." 讀取異常"..c.unknown end
  end
  return table.concat(out,"\n")
+end
+-- Once an operation is issued only read back its result. Never send it a second time.
+local function verify30(c)
+ local q=c.wait30
+ local r=q.r
+ local old=at(c,r.h.k,c.T.Plant)
+ local moved=r.kind=="box"
+ c.stage30=moved and "搬箱核對" or "清除核對"
+ local done=not old
+ if moved then
+  local b=at(c,r.to.k,c.T.Plant)
+  done=done and b and b.IsValid and num(b.ID)==r.id and num(b.Key)==r.to.k
+   and b.def.Name=="Box_Cargo" and q.ref.IsValid and num(q.ref.Key)==r.to.k
+ end
+ if done then
+  c.actual[r.kind]=c.actual[r.kind]+1
+  c.wait30=nil
+  return true
+ end
+ if q.ticks>=12 then error("target update timeout") end
+ q.ticks=q.ticks+1
+ c.now="等候格子更新 "..q.ticks.."/12"
+ return false
 end
 local function apply29(c,r)
  local h=r.h
@@ -801,15 +834,16 @@ local function apply29(c,r)
  if kind=="box" then
   local d=r.to
   if not d or c.buffer[d.x*c.n+d.y] or not free(c,d.k,d.x,d.y,"box") or not freeArea27(d.k) then return false,"落點已變" end
+  c.stage30="搬箱呼叫"
+  c.wait30={r=r,ticks=0,ref=a}
   a:SetPostion(d.k,false,true,false,true)
-  local moved=assert(at(c,d.k,c.T.Plant))
-  assert(a.IsValid and num(a.Key)==d.k and num(moved.ID)==r.id and moved.def.Name=="Box_Cargo")
  else
   assert(kind=="ore" or kind=="rock" or kind=="flora")
+  c.stage30="清除呼叫"
+  c.wait30={r=r,ticks=0}
   c.mgr:RemoveThing(a,false,false)
  end
- assert(not at(c,k,c.T.Plant))
- c.actual[kind]=c.actual[kind]+1
+ if not verify30(c) then return nil,"核對中" end
  return true
 end
 
@@ -1068,6 +1102,10 @@ local function start(mode,scope)
 end
 function M:Smart22(op,scope)
  if op=="status" then return self.active and summary(self.active) or self.last or "尚未驗收。" end
+ if op=="stop" and self.active and self.active.wait30 then
+  self.pending27=nil
+  return finish("已停，最後一項未核實。勿存檔，重讀備份。")
+ end
  if op=="stop" then self.pending27=nil return self.active and finish("已停止，已完成部分保留。") or "沒有進行中的工程。" end
  if self.active then return "正在處理，未重複啟動。\n"..summary(self.active) end
  if op=="wild27" then
@@ -1076,14 +1114,26 @@ function M:Smart22(op,scope)
   if scope=="reveal" then return start("wild27","reveal") end
   if scope=="inspect" then return start("wild27","grounds") end
   local c=self.pending27
-  if c and ((scope=="clear29")~=(c.deep29==true)) then return "預覽與確認不符，⑤配⑥，①配②。未清場。" end
+  local deep=scope=="clear29" or scope=="keep30" or scope=="box30"
+  if c and (deep~=(c.deep29==true)) then return "預覽與確認不符，⑤配⑥⑧⑨，①配②。未清場。" end
   self.pending27=nil
-  if (scope~="confirm" and scope~="clear29") or not c or not c.complete or c.map~=X.World.Instance.map or c.n~=num(X.GridMgr.Inst.Size)
+  if (scope~="confirm" and not deep) or not c or not c.complete or c.map~=X.World.Instance.map or c.n~=num(X.GridMgr.Inst.Size)
     or not home(c.map) or not c.map.NoFog then return "本圖未有可用的清場預覽，擴大清場請選⑤，一般清場選①。" end
+  if deep then
+   c.noBoxes30=scope=="keep30"
+   c.mode30=scope=="box30" and "只搬貨箱" or (c.noBoxes30 and "清場保留貨箱" or "擴大清場")
+   if scope=="box30" then c.animals={} end
+   local work={}
+   for _,r in ipairs(c.flora) do
+    if scope=="clear29" or ((scope=="box30")==(r.kind=="box")) then work[#work+1]=r end
+   end
+   c.flora=work
+   c.total30=#c.animals+#work
+  end
   if #c.animals+#c.flora==0 then return "沒有可清目標。" end
   c.build=true c.strict=true c.now="等待解除暫停，只清預覽名單"
   self.active=c
-  if c.deep29 then return "已確認擴大清場。解除暫停後回智能營造⑦查結果。未建造。" end
+  if c.deep29 then return "已確認"..c.mode30.."。解除暫停後回智能營造⑦查結果。未建造。" end
   return "已確認，移走野生動物，清除預覽所列植物及正殿玉岩。解除暫停後到⑨ → ⑦查結果。"
  end
  self.pending27=nil
@@ -1097,6 +1147,10 @@ function M:Smart22(op,scope)
  return start(op,scope)
 end
 local function step(c)
+ if c.deep29 and not c.wait30 then target30(c,nil,"檢查地圖") end
+ if c.wait30 and (c.map~=X.World.Instance.map or not home(c.map) or not c.map.NoFog or c.n~=num(X.GridMgr.Inst.Size) or c.n*c.n~=num(X.GridMgr.Inst.GridCount)) then
+  error("map changed during verification")
+ end
  if c.map~=X.World.Instance.map or not home(c.map) then return finish("地圖或無極已變動，已停止。") end
  if c.wild27 then
   if c.n~=num(X.GridMgr.Inst.Size) or c.n*c.n~=num(X.GridMgr.Inst.GridCount) then
@@ -1127,14 +1181,23 @@ local function step(c)
    M.pending27=c
    return finish("預覽完成，未清除。")
   end
+  if c.wait30 then
+   if not verify30(c) then return end
+   c.index=c.index+1
+   c.now="已核對 "..(c.index-1).." 項"
+   return
+  end
   if c.rest29 and c.rest29>0 then c.rest29=c.rest29-1 return end
+  if c.deep29 then target30(c,nil,"查附近人物") end
   danger(c)
   for i=1,16 do
    local animal=c.index<=#c.animals
    local r=animal and c.animals[c.index] or c.flora[c.index-#c.animals]
    if not r then return finish("清場結束，未建造。") end
+   if c.deep29 then target30(c,r,animal and "野獸遷移" or "物件複查") end
    if c.deep29 and not animal then
     local good,why=apply29(c,r)
+    if c.wait30 then return end
     if not good then
      if why=="佔位" and (r.retry or 0)<2 then
       r.retry=(r.retry or 0)+1
@@ -1147,6 +1210,7 @@ local function step(c)
     end
    elseif not apply27(c,r,animal) then c.skipped=c.skipped+1 end
    c.index=c.index+1
+   if c.deep29 then target30(c,nil,"下一項") end
    if c.rest29 and c.rest29>0 then c.now="等候佔位複查" return end
   end
   c.now="清場中 "..(c.index-1).."/"..(#c.animals+#c.flora)
@@ -1212,6 +1276,15 @@ function M:OnStep(dt)
   if not ok and self.active then
    local c=self.active
    self.debug22=tostring(err)
+   if c.deep29 and c.build then
+    local n=c.actual
+    local stage=c.stage30 or "檢查地圖"
+    local why=tostring(err):gsub("[<>%c]"," "):gsub("[^ -~]","?"):sub(1,48)
+    c.failure30=table.concat({"已中斷，勿存檔，重讀備份。",
+     c.mode30.." 第"..c.index.."/"..(#c.animals+#c.flora).."項",
+     stage.." "..(c.subject30 or ""),why,
+     "已核對 移獸"..c.moved.." 箱"..n.box.." 植物"..n.flora.." 岩"..n.rock.." 礦"..n.ore.." 略過"..c.skipped},"\n")
+   end
    finish(c.now.."中斷，"..(c.strict and "勿存檔，重讀備份。" or "尚未施工。"))
   end
  elseif not self.loaded and not self.revealed and (self.tick or 0)<120 then
