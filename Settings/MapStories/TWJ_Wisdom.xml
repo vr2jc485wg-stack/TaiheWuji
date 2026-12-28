@@ -1,72 +1,17 @@
-﻿<Stories><List><Story Name="TWJ_Wisdom" Parent="BaseFillingStory"><DisplayName>太和十智</DisplayName><Desc>只限化形劫前的無極、無山、無天。將替換全部舊碎片，失去原有效果。無渡自帶人族十訣。先備份。</Desc><Kind>None</Kind><Selections><li><Display>保留原狀</Display><OKResult>do end</OKResult></li><li><Display>確認替換十枚</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local function install()
- local n=me.npcObj
- if not n or not n.HumanFromAnimal then return "只限化形劫前的三位太和妖族。無渡為人族，自帶十訣。" end
- local ids={YGTiger={76018202,"TWJ_LZ_"},YGCattle={76018204,"TWJ_OX_"},YGBear={76018209,"TWJ_BR_"}}
- local data=ids[n.Race.Name]
- if not data then return "種族不符。" end
- local prefix=data[2]
- local bs=n.PropertyMgr.BackStory
- local match=false
- for i=0,(bs and bs.Length or 0)-1 do
-  if bs[i] and bs[i].ID==data[1] then match=true end
- end
- if not match then
-  local founders=GameMain and GameMain:GetMod("TWJ_Founders",true)
-  match=founders and founders.Identifies and founders:Identifies(n,data[1])
- end
- if not match then return "輪迴者編號與背景均未確認，未改動。" end
- local a=n.AnimalHumanFrom
- if not a or a.state~=0 or not a.thinkFinals then return "只限未渡化形劫並有靈智紀錄的角色。" end
- local list=a.thinkFinals
- if list.Count&gt;10 then return "原有靈智超過十枚，保留原狀。" end
- local old,new={},{}
- for i=0,list.Count-1 do
-  local f=list[i]
-  old[i+1]=f
-  for j=0,f.aggregates.Count-1 do
-   if string.sub(f.aggregates[j].frag,1,7)==prefix then return "已有太和靈智，不重複套用。" end
-  end
- end
- local mgr=CS.XiaWorld.HumanoidEvolutionMgr.Instance
- local function valid(f,i)
-  if not f or not f.aggregates or f.aggregates.Count~=3 then return false end
-  local seen={}
-  for j=0,2 do seen[f.aggregates[j].frag]=true end
-  return seen[prefix.."E"..i] and seen[prefix.."T"..i] and seen[prefix.."S"..i]
- end
- for i=1,10 do
-  new[i]=mgr:Frag2FinalNode(prefix.."E"..i,prefix.."T"..i,prefix.."S"..i)
-  if not valid(new[i],i) then return "靈智定義不完整，未替換。" end
- end
- local function write(t)
-  list:Clear()
-  for i=1,#t do list:Add(t[i]) end
-  a:BuildNoEffectFrag()
-  assert(list.Count==#t)
- end
- local removed,applied,changing=false,false,false
- local ok=pcall(function()
-  if #old&gt;0 then mgr:ModifyNpcPropertyByThinkFinals(n,list,true) end
-  removed=true
-  write(new)
-  for i=1,10 do assert(valid(list[i-1],i)) end
-  changing=true
-  mgr:ModifyNpcPropertyByThinkFinals(n,list,false)
-  applied=true
-  assert(list.Count==10)
- end)
- if not ok then
-  pcall(function()
-   if applied then mgr:ModifyNpcPropertyByThinkFinals(n,list,true) end
-   if removed then write(old) end
-   if removed and #old&gt;0 then mgr:ModifyNpcPropertyByThinkFinals(n,list,false) end
-  end)
-  return "套用中斷，請勿存檔，重讀操作前存檔。"
- end
- return "已寫入十枚太和靈智。請核對靈智、屬性與天劫倒數。"
-end
-local ok,msg=pcall(install)
-local result19=ok and msg or "靈智接口不相容，請重讀測試檔。"
-if not pcall(function() me:ShowMsgBox(result19,"確認替換十枚") end) then me:TriggerStory("TWJ19_NoResult") end
+﻿<Stories><List><Story Name="TWJ_Wisdom" Parent="BaseFillingStory"><DisplayName>太和十智</DisplayName><Desc>0.9.42a 請先另存副本。按名冊指定一名在場弟子，下一步再確認。無渡自帶十訣。</Desc><Kind>None</Kind><Selections><li><Display>查看三妖十智（只讀）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Wisdom42a(0) end)
+if not ok then msg="未能核對傳承結果。如已確認替換，請勿存檔，重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"太和十智") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>無極（虎族）…</Display><OKResult>me:TriggerStory("TWJ_ChooseWisdom42a1")</OKResult></li><li><Display>無山（牛族）…</Display><OKResult>me:TriggerStory("TWJ_ChooseWisdom42a2")</OKResult></li><li><Display>無天（熊族）…</Display><OKResult>me:TriggerStory("TWJ_ChooseWisdom42a3")</OKResult></li><li><Display>關閉</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_ChooseWisdom42a1" Parent="BaseFillingStory"><DisplayName>無極十智傳承</DisplayName><Desc>只處理無極（虎族）。限化形劫前，會移除全部舊思緒及其效果，保留化形天劫。請先另存副本。</Desc><Kind>None</Kind><Selections><li><Display>返回，不替換</Display><OKResult>me:TriggerStory("TWJ_Wisdom")</OKResult></li><li><Display>確認替換無極十枚</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Wisdom42a(1) end)
+if not ok then msg="未能核對傳承結果。如已確認替換，請勿存檔，重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"太和十智") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story><Story Name="TWJ_ChooseWisdom42a2" Parent="BaseFillingStory"><DisplayName>無山十智傳承</DisplayName><Desc>只處理無山（牛族）。限化形劫前，會移除全部舊思緒及其效果，保留化形天劫。請先另存副本。</Desc><Kind>None</Kind><Selections><li><Display>返回，不替換</Display><OKResult>me:TriggerStory("TWJ_Wisdom")</OKResult></li><li><Display>確認替換無山十枚</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Wisdom42a(2) end)
+if not ok then msg="未能核對傳承結果。如已確認替換，請勿存檔，重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"太和十智") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story><Story Name="TWJ_ChooseWisdom42a3" Parent="BaseFillingStory"><DisplayName>無天十智傳承</DisplayName><Desc>只處理無天（熊族）。限化形劫前，會移除全部舊思緒及其效果，保留化形天劫。請先另存副本。</Desc><Kind>None</Kind><Selections><li><Display>返回，不替換</Display><OKResult>me:TriggerStory("TWJ_Wisdom")</OKResult></li><li><Display>確認替換無天十枚</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Wisdom42a(3) end)
+if not ok then msg="未能核對傳承結果。如已確認替換，請勿存檔，重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"太和十智") end) then me:TriggerStory("TWJ19_NoResult") end
 end</OKResult></li></Selections></Story></List></Stories>

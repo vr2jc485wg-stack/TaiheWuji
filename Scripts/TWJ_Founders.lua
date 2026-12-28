@@ -544,7 +544,7 @@ end
 
 local function reset()
  _G.TWJ99pick=nil
- M.attempt={} M.seen={} M.off=false M.home=false M.tick=0 M.loaded=false M.autoChecked21=false
+ M.summoned43={} M.attempt={} M.seen={} M.off=false M.home=false M.tick=0 M.loaded=false M.autoChecked21=false
  M.batch21=nil M.pending21={} M.result21=nil
 end
 reset()
@@ -559,10 +559,11 @@ function M:OnLoad(d)
   if type(d.attempt)=="table" then self.attempt=d.attempt end
   if type(d.pending21)=="table" then self.pending21=d.pending21 end
   if d.joining21==true then self.result21="讀檔已停止上次接應，先核對缺員。" end
+  if type(d.summoned43)=="table" then self.summoned43=d.summoned43 end
   if type(d.seen)=="table" then self.seen=d.seen end
  end
 end
-function M:OnSave()return {attempt=self.attempt,seen=self.seen,pending21=self.pending21,joining21=self.batch21~=nil,off=self.off,home=self.home}end
+function M:OnSave()return {summoned43=self.summoned43,attempt=self.attempt,seen=self.seen,pending21=self.pending21,joining21=self.batch21~=nil,off=self.off,home=self.home}end
 function M:OnStep(dt)
  self.tick=self.tick+1
  if self.tick==1 or (self.tick%60==0 and self.tick<=600) then pcall(track) end
@@ -618,4 +619,307 @@ function M:action(j,ctx)
  if state=="無空位" then return "無極附近缺少空地，稍後再試。" end
  if state=="待確認" then return progress(p) end
  return ids[j][3].."："..state.."，未重複生成。"
+end
+
+-- Target a named founder in the active home roster, never the coffer's operator.
+do
+local prefixes={"TWJ_LZ_","TWJ_OX_","TWJ_BR_"}
+local function valid(f,p,i)
+ if not f or not f.aggregates or f.aggregates.Count~=3 then return false end
+ local seen={}
+ for j=0,2 do seen[f.aggregates[j].frag]=true end
+ return seen[p.."E"..i] and seen[p.."T"..i] and seen[p.."S"..i]
+end
+local function inspect(i)
+ local list=X.World.Instance.map.Things:GetPlayerActiveNpcs()
+ local target
+ for k=0,list.Count-1 do
+  local n=list[k]
+  if n and not n.IsDeath and match(n)==i then
+   if target then return nil,"身份重複，未改動。" end
+   target=n
+  end
+ end
+ if not target then return nil,"不在場或身份未核實。" end
+ if not target.HumanFromAnimal then return nil,"未確認妖族化形資料。" end
+ local a=target.AnimalHumanFrom
+ if not a or not a.thinkFinals then return nil,"未讀到靈智紀錄。" end
+ local nodes=a.thinkFinals
+ local p=prefixes[i]
+ if nodes.Count>10 then return nil,"原有靈智超過十枚，保留原狀。" end
+ local old,known={},false
+ local full=nodes.Count==10
+ for k=0,nodes.Count-1 do
+  local f=nodes[k]
+  old[k+1]=assert(f)
+  if not valid(f,p,k+1) then full=false end
+  for j=0,f.aggregates.Count-1 do
+   local frag=f.aggregates[j].frag
+   for _,prefix in ipairs(prefixes) do
+    if string.sub(frag,1,#prefix)==prefix then known=true end
+   end
+  end
+ end
+ if full then return nil,"專屬十智 10/10，已齊，保留原狀。" end
+ if known then return nil,"已有部分或不同的太和靈智，保留原狀。" end
+ if a.state~=0 then return nil,"不符合化形劫前條件，未改動。" end
+ return {n=target,a=a,list=nodes,old=old,p=p},"可傳承，會替換原有 "..#old.." 枚。"
+end
+function M:Wisdom42a(i)
+ if i==0 then
+  local rows={"三妖十智（只查詢）"}
+  for j=1,3 do
+   local ok,_,status=pcall(inspect,j)
+   rows[#rows+1]=ids[j][3].."："..(ok and status or "未能核對。")
+  end
+  return table.concat(rows,"\n")
+ end
+ if not prefixes[i] then return "未指定太和妖族，未改動。" end
+ local label=ids[i][3].."："
+ local ctx,status=inspect(i)
+ if not ctx then return label..status end
+ local n,a,list,old,p=ctx.n,ctx.a,ctx.list,ctx.old,ctx.p
+ local mgr=X.HumanoidEvolutionMgr.Instance
+ local new={}
+ for j=1,10 do
+  new[j]=mgr:Frag2FinalNode(p.."E"..j,p.."T"..j,p.."S"..j)
+  if not valid(new[j],p,j) then return label.."靈智定義不完整，未替換。" end
+ end
+ local function write(t)
+  list:Clear()
+  for k=1,#t do list:Add(t[k]) end
+  a:BuildNoEffectFrag()
+  assert(list.Count==#t)
+ end
+ local removed,applied=false,false
+ local ok=pcall(function()
+  if #old>0 then mgr:ModifyNpcPropertyByThinkFinals(n,list,true) end
+  removed=true
+  write(new)
+  for j=1,10 do assert(valid(list[j-1],p,j)) end
+  mgr:ModifyNpcPropertyByThinkFinals(n,list,false)
+  applied=true
+  local live=n.AnimalHumanFrom.thinkFinals
+  assert(live.Count==10)
+  for j=1,10 do assert(valid(live[j-1],p,j)) end
+ end)
+ if not ok then
+  pcall(function()
+   if applied then mgr:ModifyNpcPropertyByThinkFinals(n,list,true) end
+   if removed then write(old) end
+   if removed and #old>0 then mgr:ModifyNpcPropertyByThinkFinals(n,list,false) end
+  end)
+  return label.."套用中斷，請勿存檔，重讀操作前副本。"
+ end
+ return label.."已寫入並核對專屬十智 10/10。請查看思緒屬性與化形天劫倒數。"
+end
+end
+
+-- Name and identity checked against the live reincarnator catalogue.
+do
+local function number43(v)
+ if type(v)=="number" then return v end
+ return v+0
+end
+local function clean43(s)
+ return (s or ""):gsub("[<>%c]","")
+end
+local function key43(id) return string.format("%.0f",id) end
+local original={}
+for _,entry in ipairs(ids) do original[entry[2]]=true end
+local function entry43(id)
+ if not id or id<=0 or original[id] then return end
+ local mgr=X.NpcMgr.Instance
+ local def=mgr:GetReincarnateDataByID(id)
+ if not def or number43(def.ID)~=id or number43(def.IsHide or 0)>=2 then return end
+ local name=(def.LastName or "")..(def.FristName or "")
+ if name=="" or clean43(name)~=name then return end
+ local race=def.Race
+ if not race or race=="" then race="Human" end
+ local k=key43(id)
+ return {id=id,k=k,name=name,race=race,title=name.." #"..k}
+end
+local roster={
+ {1005,"盖斯特","蓋斯特","築工"},
+ {1047,"狮子头","獅子頭","膳夫"},
+ {1056,"寅子","寅子","獵戶"},
+ {1074,"小楼","小樓","郎中"},
+ {1032,"狗叔","狗叔","巧匠"},
+ {1007,"艾米丽","艾米麗","農人"},
+}
+local function present43(id)
+ local all=X.ThingMgr.Instance.NpcList
+ assert(all and all.Count>0)
+ for j=0,all.Count-1 do
+  local n=all[j]
+  if n and rid(n)==id then return true end
+ end
+ local players=X.World.Instance.map.Things:GetPlayerActiveNpcs()
+ for j=0,players.Count-1 do if rid(players[j])==id then return true end end
+ return false
+end
+
+function M:Invite43(i)
+ local choice=roster[i]
+ if not choice then return "名單以外，未接應。" end
+ local map=X.World.Instance.map
+ if not map or (GameMain.IsLoading and GameMain:IsLoading()) then return "請先完成讀檔。" end
+ if self.batch21 then return "請等首日接應結束。" end
+ local leader=census()[1]
+ if not leader or not leader.AtG or leader.map~=map or not leader.IsValid then return "請讓無極回到本門地圖。" end
+ if not X.SchoolMgr.Instance.Created then return "請先建立門派。" end
+ local row=entry43(choice[1])
+ if not row or (row.name~=choice[2] and row.name~=choice[3]) or row.race~="Human" then
+  return choice[3].." 的編號、姓名或種族未能核對，未接應。"
+ end
+ if self.summoned43[row.k] or present43(row.id) then return choice[3].." 已有角色或曾接應，不會重複召喚。" end
+ local spot=joinKey(map,leader.Key)
+ if not spot then return "無極附近沒有可用位置，未接應。" end
+ local phase="建立角色"
+ local sent=false
+ local ok=pcall(function()
+  local n=X.NpcRandomMechine.MakeReincarnateNpc(row.id)
+  phase="核對輪迴者"
+  assert(n and not n.IsDeath and rid(n)==row.id and raceName(n)==row.race and not n.AtG)
+  assert(X.World.Instance.map==map and leader.AtG and not self.summoned43[row.k])
+  phase="加入門派"
+  self.summoned43[row.k]="pending"
+  sent=true
+  local placed=X.NpcMgr.Instance:AddNpc(n,spot,map,X.Fight.g_emFightCamp.Player) or n
+  assert(placed.ID==n.ID and rid(placed)==row.id and placed.IsValid and not placed.IsDeath)
+  assert(placed.AtG and placed.map==map)
+  phase="核對外門"
+  if not placed.IsWaiMen then placed:ChangeRank(X.g_emNpcRank.Worker,true,false,true) end
+  assert(placed.IsWaiMen and placed.IsPlayerThing and placed.AtG and placed.map==map)
+  local members=map.Things:GetPlayerActiveNpcs()
+  local count=0
+  for i=0,members.Count-1 do
+   if rid(members[i])==row.id then assert(members[i].ID==placed.ID) count=count+1 end
+  end
+  assert(count==1)
+  self.summoned43[row.k]="outer"
+ end)
+ if not ok then
+  return row.title.."「"..phase.."」未核實。"..(sent and "可能已到場，勿再召喚。" or "").."請勿存檔，重讀召喚前副本。"
+ end
+ return choice[3].." 已加入外門。請在「工作」安排"..choice[4].."，日後可自行挑選晉升。"
+end
+end
+
+-- Reserve distinct cells before requesting any new talismans.
+do
+local spells43={
+ swift={"Spell_MoveSpeed2","神行符"},
+ work={"Spell_GlobalEfficiency","神勤符"}
+}
+local function cells43(map,origin,need)
+ local g=X.GridMgr.Inst
+ local p=g:Key2P(origin)
+ local cells,seen={},{}
+ local function clear(k)
+  if X.World.Instance.map~=map or not k or k<=0 or not g:KeyVaild(k) or map:IsInDark(k,true) then return false end
+  local all=map.Things:GetThingsAtGrid(k)
+  return (not all or all.Count==0) and not map.Things:GetItemAtGrid(k)
+    and map:CheckGridWalkAble(k,true) and map:GirdCanDrop(k,1,nil,false,nil)
+ end
+ for r=1,10 do
+  for dx=-r,r do for dy=-r,r do
+   if math.max(math.abs(dx),math.abs(dy))==r then
+    local x,y=p[0]+dx,p[1]+dy
+    if x>=1 and y>=1 and x<g.Size-1 and y<g.Size-1 then
+     local k=g:P2Key(x,y)
+     if not seen[k] and clear(k) then
+      seen[k]=true
+      cells[#cells+1]={k=k,xy="("..x..","..y..")"}
+      if #cells==need then return cells,clear end
+     end
+    end
+   end
+  end end
+ end
+ return cells,clear
+end
+function M:Talismans43(kind,qty)
+ local spec=spells43[kind]
+ if not spec or type(qty)~="number" or qty%1~=0 or qty<1 or qty>99 then return "符種或張數無效，未發放。" end
+ if GameMain.IsLoading and GameMain:IsLoading() then return "請先完成讀檔。" end
+ local id,label=spec[1],"十二階"..spec[2]
+ local map=X.World.Instance.map
+ local hero=census()[1]
+ if not hero or not hero.IsValid or not hero.AtG or hero.map~=map then return "請先讓無極回到本門地圖。" end
+ local cells,clear=cells43(map,hero.Key,qty)
+ if #cells<qty then return "無極附近只得 "..#cells.." 格空地，需 "..qty.." 格，未發放。" end
+ local factory=X.PracticeMgr.Instance
+ local mgr=X.ThingMgr.Instance
+ local spell=factory:GetSpellDef(id)
+ local shell=mgr:GetDef(X.g_emThingType.Item,"Item_Spell",false)
+ if not spell or spell.Name~=id or not shell or not spell.Effects or spell.Effects.Count<1 then
+  return "未找到完整的"..spec[2].."定義，未發放。"
+ end
+ local batch,used={},{}
+ local stage="準備"
+ local uncertain=false
+ local function verify(u,row)
+  assert(u and u==row.t and u.IsValid and u.ID==row.id and u.map==map and u.def==shell and u.Count==1)
+  assert(u.m_spell==id and math.abs(u.Quality-1)<0.0001 and u.Rate==12)
+  local effects=assert(u.EquptData)
+  for j=0,spell.Effects.Count-1 do
+   local found=false
+   for i=0,effects.Count-1 do
+    if effects[i].name==spell.Effects[j].Name then found=true break end
+   end
+   assert(found)
+  end
+ end
+ local ok=pcall(function()
+  for i,cell in ipairs(cells) do
+   stage="第"..i.."張，建立成符"
+   assert(clear(cell.k))
+   local first=mgr.mid+0
+   assert(first>0)
+   local old=mgr:FindThingByID(first)
+   local nextOld=mgr:FindThingByID(first+1)
+   uncertain=true
+   local t=factory:RandomSpellItem("Item_SpellPaper",id,1.0,-1,0,false,0)
+   assert(t and t.IsValid and t.map==map and t.def==shell and t.Count==1 and not t.AtG)
+   assert((t.ID==first and not old) or (t.ID==first+1 and not nextOld))
+   assert(not used[t.ID])
+   used[t.ID]=true
+   local row={id=t.ID,t=t,key=cell.k}
+   batch[i]=row
+   uncertain=false
+   stage="第"..i.."張，核對品階及符效"
+   assert(t.m_spell==id)
+   t.Rate=12
+   verify(t,row)
+  end
+  for i,row in ipairs(batch) do
+   stage="第"..i.."張，放置成品"
+   assert(clear(row.key))
+   row.t:SetPostion(row.key,false,true,true,true)
+  end
+  for i,row in ipairs(batch) do
+   stage="第"..i.."張，核對落點"
+   local placed=map.Things:GetItemAtGrid(row.key)
+   verify(placed,row)
+   assert(placed.AtG and placed.Key==row.key)
+  end
+ end)
+ if ok then return "已核對"..label.." ×"..#batch.."，品質100%。首張落點 "..cells[1].xy.."，請在無極附近拾取。" end
+ -- Never clear a cell or remove an item by type. Only remove exact new instances.
+ local removed=0
+ for i=#batch,1,-1 do
+  local row=batch[i]
+  local gone=pcall(function()
+   local fresh=mgr:FindThingByID(row.id)
+   assert(fresh and fresh==row.t and fresh.ID==row.id and fresh.map==map and fresh.def==shell and fresh.Count==1)
+   assert(not fresh.AtG or (fresh.Key==row.key and map.Things:GetItemAtGrid(row.key)==fresh))
+   mgr:RemoveThing(fresh,true,false)
+   assert(not mgr:FindThingByID(row.id))
+  end)
+  if gone then removed=removed+1 end
+ end
+ if removed==#batch and not uncertain then return label.."「"..stage.."」未通過，已撤回 "..removed.." 張，本次領取 0 張。" end
+ return label.."「"..stage.."」未核實，已撤回 "..removed.." 張。勿重按或存檔，請重讀副本。"
+end
 end

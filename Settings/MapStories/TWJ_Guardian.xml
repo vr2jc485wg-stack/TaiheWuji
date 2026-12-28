@@ -1,4 +1,4 @@
-﻿<Stories><List><Story Name="TWJ_Guardian" Parent="BaseFillingStory"><DisplayName>開山護持</DisplayName><Desc>0.9.21 測試版。④接應同門只需確認一次，請讓遊戲運行，①可查看進度。②查三妖，③查日期或補傳承。</Desc><Kind>None</Kind><Selections><li><Display>查名冊及耐久</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+﻿<Stories><List><Story Name="TWJ_Guardian" Parent="BaseFillingStory"><DisplayName>開山護持</DisplayName><Desc>0.9.43 ⑧指定接應外門，不限首日。④接應同門只需確認一次，請讓遊戲運行，①可查看進度。②查三妖，③查日期或補傳承。</Desc><Kind>None</Kind><Selections><li><Display>查名冊及耐久</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function()return GameMain:GetMod("TWJ_Founders",true):action(0)end)
 local result19=ok and msg or "護持介面異常。若已操作接應，請勿繼續存檔，重讀操作前備份。"
 if not pcall(function() me:ShowMsgBox(result19,"查名冊及耐久") end) then me:TriggerStory("TWJ19_NoResult") end
@@ -59,7 +59,7 @@ end</OKResult></li><li><Display>查及補解鎖功法</Display><OKResult>if not 
 local ok,msg=pcall(function()return GameMain:GetMod("TWJ_Founders",true):action(-3,world)end)
 local result19=ok and msg or "護持介面異常。若已操作接應，請勿繼續存檔，重讀操作前備份。"
 if not pcall(function() me:ShowMsgBox(result19,"查及補解鎖功法") end) then me:TriggerStory("TWJ19_NoResult") end
-end</OKResult></li><li><Display>關閉</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Join2" Parent="BaseFillingStory"><DisplayName>接應無山</DisplayName><Desc>限首日，無極在場且本人缺席。生成後不可撤銷。請確認有備份。</Desc><Kind>None</Kind><Selections><li><Display>取消</Display><OKResult>do end</OKResult></li><li><Display>確認接應</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+end</OKResult></li><li><Display>指定輪迴者（外門）</Display><OKResult>me:TriggerStory("TWJ_Workers43")</OKResult></li><li><Display>關閉</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Join2" Parent="BaseFillingStory"><DisplayName>接應無山</DisplayName><Desc>限首日，無極在場且本人缺席。生成後不可撤銷。請確認有備份。</Desc><Kind>None</Kind><Selections><li><Display>取消</Display><OKResult>do end</OKResult></li><li><Display>確認接應</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function()return GameMain:GetMod("TWJ_Founders",true):action(2)end)
 local result19=ok and msg or "護持介面異常。若已操作接應，請勿繼續存檔，重讀操作前備份。"
 if not pcall(function() me:ShowMsgBox(result19,"確認接應") end) then me:TriggerStory("TWJ19_NoResult") end
@@ -256,4 +256,42 @@ end</OKResult></li><li><Display>返回開山護持</Display><OKResult>me:Trigger
  elseif s=="OK" and j==2 then me:TriggerStory("TWJ19_OK2")
  elseif s=="OK" and j==3 then me:TriggerStory("TWJ19_OK3")
  else me:TriggerStory("TWJ19_Error") end
-end</OKResult></li></Selections></Story></List></Stories>
+end</OKResult></li></Selections></Story>
+<Story Name="TWJ_Workers43_1" Parent="BaseFillingStory"><DisplayName>接應蓋斯特</DisplayName><Desc>請先另存副本。只接應蓋斯特一人到無極附近，加入外門。建議安排築工，工作由你分配。已接應者不會重複加入。</Desc><Kind>None</Kind><Selections><li><Display>返回名單</Display><OKResult>me:TriggerStory("TWJ_Workers43")</OKResult></li><li><Display>確認接應蓋斯特入外門</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Invite43(1) end)
+if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"外門接應") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Workers43_2" Parent="BaseFillingStory"><DisplayName>接應獅子頭</DisplayName><Desc>請先另存副本。只接應獅子頭一人到無極附近，加入外門。建議安排膳夫，工作由你分配。已接應者不會重複加入。</Desc><Kind>None</Kind><Selections><li><Display>返回名單</Display><OKResult>me:TriggerStory("TWJ_Workers43")</OKResult></li><li><Display>確認接應獅子頭入外門</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Invite43(2) end)
+if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"外門接應") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Workers43_3" Parent="BaseFillingStory"><DisplayName>接應寅子</DisplayName><Desc>請先另存副本。只接應寅子一人到無極附近，加入外門。建議安排獵戶，工作由你分配。已接應者不會重複加入。</Desc><Kind>None</Kind><Selections><li><Display>返回名單</Display><OKResult>me:TriggerStory("TWJ_Workers43")</OKResult></li><li><Display>確認接應寅子入外門</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Invite43(3) end)
+if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"外門接應") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Workers43_4" Parent="BaseFillingStory"><DisplayName>接應小樓</DisplayName><Desc>請先另存副本。只接應小樓一人到無極附近，加入外門。建議安排郎中，工作由你分配。已接應者不會重複加入。</Desc><Kind>None</Kind><Selections><li><Display>返回名單</Display><OKResult>me:TriggerStory("TWJ_Workers43")</OKResult></li><li><Display>確認接應小樓入外門</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Invite43(4) end)
+if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"外門接應") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Workers43_5" Parent="BaseFillingStory"><DisplayName>接應狗叔</DisplayName><Desc>請先另存副本。只接應狗叔一人到無極附近，加入外門。建議安排巧匠，工作由你分配。已接應者不會重複加入。</Desc><Kind>None</Kind><Selections><li><Display>返回名單</Display><OKResult>me:TriggerStory("TWJ_Workers43")</OKResult></li><li><Display>確認接應狗叔入外門</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Invite43(5) end)
+if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"外門接應") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Workers43_6" Parent="BaseFillingStory"><DisplayName>接應艾米麗</DisplayName><Desc>請先另存副本。只接應艾米麗一人到無極附近，加入外門。建議安排農人，工作由你分配。已接應者不會重複加入。</Desc><Kind>None</Kind><Selections><li><Display>返回名單</Display><OKResult>me:TriggerStory("TWJ_Workers43")</OKResult></li><li><Display>確認接應艾米麗入外門</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Invite43(6) end)
+if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"外門接應") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Workers43" Parent="BaseFillingStory"><DisplayName>指定輪迴者</DisplayName><Desc>不限首日。職位為分工建議，請在「工作」安排。日後自行挑選晉升，不會自動轉入內門。</Desc><Kind>None</Kind><Selections><li><Display>築工 · 蓋斯特</Display><OKResult>me:TriggerStory("TWJ_Workers43_1")</OKResult></li><li><Display>膳夫 · 獅子頭</Display><OKResult>me:TriggerStory("TWJ_Workers43_2")</OKResult></li><li><Display>獵戶 · 寅子</Display><OKResult>me:TriggerStory("TWJ_Workers43_3")</OKResult></li><li><Display>郎中 · 小樓</Display><OKResult>me:TriggerStory("TWJ_Workers43_4")</OKResult></li><li><Display>巧匠 · 狗叔</Display><OKResult>me:TriggerStory("TWJ_Workers43_5")</OKResult></li><li><Display>農人 · 艾米麗</Display><OKResult>me:TriggerStory("TWJ_Workers43_6")</OKResult></li><li><Display>返回開山護持</Display><OKResult>me:TriggerStory("TWJ_Guardian")</OKResult></li></Selections></Story>
+</List></Stories>
