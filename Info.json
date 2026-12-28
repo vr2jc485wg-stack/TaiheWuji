@@ -1,7 +1,7 @@
 {
   "Name": "TaiheWuji",
   "DisplayName": "太和仙宮 · 九劫試煉",
-  "Desc": "0.9.46 十二階神行符及神勤符數量核對測試版。請用領符前的存檔副本，先試一張。保留外門怠工檢查與解除。",
+  "Desc": "0.9.47 十二階神行符及神勤符品質核對測試版。保留外門怠工檢查與解除。請讀取領符前副本，先試 1 張。",
   "Author": "TaiheWuji",
   "UIPackage": "",
   "Dependencies": null

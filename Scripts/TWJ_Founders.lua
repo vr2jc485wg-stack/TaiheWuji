@@ -1068,6 +1068,29 @@ function M:Talismans43(kind,qty)
   -- Only when Count is unavailable: one free unit in a single-slot item.
   return single46(u) and read46(u,"FreeCount")==1
  end
+ -- The native item exposes GetQuality(). A missing method can fall
+ -- back to the older field, but never override a concrete low reading.
+ local function quality47(u)
+  local ok,raw=pcall(function() return u:GetQuality() end)
+  if ok and raw~=nil then
+   local q=number46(raw)
+   if not q then return nil,"方法非數值" end
+   return q,"方法"..tostring(q):sub(1,12)
+  end
+  local q,desc=read46(u,"Quality")
+  return q,(ok and "方法空" or "方法未讀").." 欄"..desc
+ end
+ -- XLua exposes some collections as lists and others as arrays.
+ local function each47(list,visit)
+  local n=read46(list,"Count")
+  if n==nil then n=read46(list,"Length") end
+  if n~=nil then
+   assert(n>=0 and n%1==0)
+   for i=0,n-1 do visit(list[i]) end
+  else
+   for _,e in pairs(list) do visit(e) end
+  end
+ end
  local function verify(row)
   stage="F08 核對落點"
   local u=map.Things:GetItemAtGrid(row.key)
@@ -1082,18 +1105,27 @@ function M:Talismans43(kind,qty)
   local rate,rtext=read46(u,"Rate")
   stage="F10 品階 "..rtext
   assert(rate==12)
-  local quality,qtext=read46(u,"Quality")
+  stage="F11 讀品質"
+  local quality,qtext=quality47(u)
   stage="F11 品質 "..qtext
   assert(quality and math.abs(quality-1)<0.0001)
-  stage="F12 核對符效"
+  stage="F12a 符效資料"
   local effects=assert(u.EquptData)
-  for j=0,spell.Effects.Count-1 do
-   local found=false
-   for i=0,effects.Count-1 do
-    if effects[i].name==spell.Effects[j].Name then found=true break end
-   end
-   assert(found)
-  end
+  local found={}
+  stage="F12b 讀取符效"
+  each47(effects,function(e)
+   local name=e.name or e.Name
+   if name then found[name]=true end
+  end)
+  stage="F12c 符效定義"
+  local matched=0
+  each47(spell.Effects,function(e)
+   local name=assert(e.Name or e.name)
+   stage="F12d 缺少 "..tostring(name):sub(1,28)
+   assert(found[name])
+   matched=matched+1
+  end)
+  assert(matched>0)
  end
  local ok=pcall(function()
   local existing=mgr:GetThingList(X.g_emThingType.Item,"Item_Spell")
@@ -1141,24 +1173,46 @@ function M:Talismans43(kind,qty)
  if current==0 then return label.."「"..stage.."」失敗，未發放。" end
  stage="第"..current.."張 "..stage
  -- Never clear a cell, an existing ID, or an unverified return value.
- local removed=0
+ local removed,problem=0,nil
  for i=#batch,1,-1 do
   local row=batch[i]
+  local step="R1 名冊"
   local gone=pcall(function()
+   assert(X.World.Instance.map==map and not prior[row.id] and used[row.id])
    local fresh=mgr:FindThingByID(row.id)
-   assert(fresh and fresh==row.t and fresh.ID==row.id and not prior[row.id] and fresh.IsValid)
+   assert(fresh and fresh.ID==row.id and fresh.IsValid)
+   step="R2 身份"
+   assert(row.t.ID==row.id and row.t.IsValid and row.t.def.Name=="Item_Spell")
    assert((not fresh.map or fresh.map==map) and fresh.def.Name=="Item_Spell")
+   step="R3 數量"
    local n=read46(fresh,"Count")
    assert(n==1 or ((n==0 or n==nil) and single46(fresh)))
-   assert(fresh.AtG==false or (fresh.AtG and fresh.Key==row.key and map.Things:GetItemAtGrid(row.key)==fresh))
+   step="R4 落點"
+   if fresh.AtG then
+    local at=map.Things:GetItemAtGrid(row.key)
+    assert(at and at.ID==row.id and at.Key==row.key and at.map==map and at.AtG)
+    assert(fresh.Key==row.key and fresh.map==map and row.t.AtG and row.t.map==map and row.t.Key==row.key)
+    -- Distinct wrappers must still resolve to the newly created ID, cell
+    -- and spell on all three views. Never remove a replacement at this cell.
+    if fresh~=row.t or at~=fresh then
+     assert(at.def.Name=="Item_Spell" and at.IsValid and at.m_spell==id and row.t.m_spell==id and fresh.m_spell==id)
+     assert(confirmed46(at,read46(at,"Count")) and confirmed46(row.t,read46(row.t,"Count")))
+    end
+   else
+    assert(fresh.AtG==false and fresh==row.t)
+   end
+   step="R5 移除"
    mgr:RemoveThing(fresh,true,false)
+   step="R6 編號仍在或未讀"
    assert(not mgr:FindThingByID(row.id))
+   step="R7 落點仍在或未讀"
    local at=map.Things:GetItemAtGrid(row.key)
    assert(not at or at.ID~=row.id)
   end)
-  if gone then removed=removed+1 end
+  if gone then removed=removed+1
+  elseif not problem then problem="第"..i.."張 "..step end
  end
  if removed==#batch and not uncertain then return label.."「"..stage.."」未通過，已撤回 "..removed.." 張，本次領取 0 張。" end
- return label.."「"..stage.."」未核實。只確認撤回 "..removed.." 張，可能有殘留。勿重按或存檔，請重讀副本。"
+ return label.."「"..stage.."」未核實。只確認撤回 "..removed.." 張（"..(problem or "新物品未登記").."），可能有殘留。勿重按或存檔，請重讀副本。"
 end
 end

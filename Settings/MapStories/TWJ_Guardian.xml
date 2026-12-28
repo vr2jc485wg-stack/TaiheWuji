@@ -1,4 +1,4 @@
-﻿<Stories><List><Story Name="TWJ_Guardian" Parent="BaseFillingStory"><DisplayName>開山護持</DisplayName><Desc>0.9.46 ⑧指定接應外門，不限首日。④接應同門只需確認一次，請讓遊戲運行，①可查看進度。②查三妖，③查日期或補傳承。</Desc><Kind>None</Kind><Selections><li><Display>查名冊及耐久</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+﻿<Stories><List><Story Name="TWJ_Guardian" Parent="BaseFillingStory"><DisplayName>開山護持</DisplayName><Desc>0.9.47 ⑧指定接應外門，不限首日。④接應同門只需確認一次，請讓遊戲運行，①可查看進度。②查三妖，③查日期或補傳承。</Desc><Kind>None</Kind><Selections><li><Display>查名冊及耐久</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function()return GameMain:GetMod("TWJ_Founders",true):action(0)end)
 local result19=ok and msg or "護持介面異常。若已操作接應，請勿繼續存檔，重讀操作前備份。"
 if not pcall(function() me:ShowMsgBox(result19,"查名冊及耐久") end) then me:TriggerStory("TWJ19_NoResult") end
