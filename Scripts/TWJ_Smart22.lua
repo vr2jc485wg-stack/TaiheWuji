@@ -1,4 +1,4 @@
--- TaiheWuji iPad test 0.9.40. All positions are absolute map cells after expansion.
+-- TaiheWuji iPad test 0.9.41. All positions are absolute map cells after expansion.
 local M=GameMain:NewMod("TWJ_Smart22")
 local X=CS.XiaWorld
 local defs={{"Wall","Item_JadeBlock",3},{"Door","Item_JadeBlock",3},{"Bed","Item_DarksteelBlock",3},{"Building_SmallVase","Item_JadeBlock",3},{"Building_ItemShelf","Item_LingCrystalBlock",3},{"Door","Item_JadeBlock",2},{"MedicineTable","Item_DarksteelBlock",3},{"StreetLight","Item_JadeBlock",3},{"HandWorkTable","Item_DarksteelBlock",3},{"PuppetPlace",nil,3},{"Table","Item_DarksteelBlock",3},{"Door","Item_JadeBlock",4},{"Kitchen","Item_DarksteelBlock",3},{"CalligraphyTable","Item_DarksteelBlock",3},{"Building_Screen1","Item_JadeBlock",3},{"Building_BookShelf","Item_JadeBlock",3},{"GuzhengTable","Item_DarksteelBlock",3},{"GoTable","Item_DarksteelBlock",3},{"CageShelf","Item_DarksteelBlock",3},{"Wall","Item_LingCrystalBlock",3},{"Door","Item_LingCrystalBlock",3},{"Building_MagicCushion","Item_LingCrystalBlock",3},{"StreetLight","Item_LingCrystalBlock",3},{"Building_BookShelf","Item_LingCrystalBlock",3},{"Building_SmallVase","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_LingCrystalBlock",3},{"FengShui","Item_DarksteelBlock",3},{"StoneMaker","Item_DarksteelBlock",3},{"Door","Item_LingCrystalBlock",1},{"RefiningCushion","Item_DarksteelBlock",3},{"DanStove","Item_DarksteelBlock",3},{"Building_SacrificialTable","Item_DarksteelBlock",3},{"Building_BookShelf_CangJing","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_JadeBlock",3},{"Wall","Item_DarksteelBlock",3},{"Door","Item_DarksteelBlock",4},{"CalligraphyTable","Item_RoughWoodBlock",3},{"Building_SmallVase","Item_DarksteelBlock",3}}
@@ -698,13 +698,85 @@ local offsets32={}
 for n=1,5 do
  for _,d in ipairs({{-n,0},{n,0},{0,n},{0,-n}}) do offsets32[#offsets32+1]=d end
 end
+-- Fallback for the 7x7 bedroom. Never expand clearance to the alternate plot.
+local function cause41(c,j,why)
+ local h=j.block40
+ if not h then return why end
+ local k=h.k
+ local a=at(c,k,c.T.Plant)
+ local item=at(c,k,c.T.Item)
+ local kind=why
+ if item and item.def.Name=="Item_TWJ_Coffer" then kind="寶庫同格"
+ elseif at(c,k,c.T.Npc) then kind="人物動物"
+ elseif item then kind="同格物資"
+ elseif a then
+  local t=c.map.Terrain:GetTerrain(k)
+  local l=c.map.Things:GetThingsAtGrid(k)
+  if a.InYunYang then kind="蘊養"
+  elseif a.bLingPlant or a.areaLingPlant then kind="靈植"
+  elseif a.AtRoom or not openPlot29(k) then kind="管理區"
+  elseif locked(a) then kind="鎖定"
+  elseif not l or num(l.Count)~=1 then kind="混用"
+  elseif t and (t.IsWater or num(t.IsFloor)~=0) then kind="水或地板"
+  elseif a.GlowPlant then kind="發光"
+  elseif a.IsPlayerThing then kind="有歸屬"
+  elseif a.InYunYang~=false or a.bLingPlant~=false then kind="標記未明"
+  else kind="未核准" end
+ end
+ return (a and sample(h,a).name.." " or "")..kind
+end
+local function alternate41(c,j,survey)
+ if j.label~="院44" or j.delta31 or not j.full31 or unsafe(c,j) then return end
+ for _,h in ipairs(j.cells) do
+  if virtual(c,h.k) or at(c,h.k,c.T.Building) then return end
+ end
+ for i,v in ipairs(offsets32) do
+  if i>12 then break end
+  if survey or c.alt41[i] then
+   local q=shift31(c,j,v[1],v[2])
+   if q and not unsafe(c,q) and #q.parts==#j.full31 then
+    local clear=true
+    for _,h in ipairs(q.cells) do
+     local k=h.k
+     local t=c.map.Terrain:GetTerrain(k)
+     local list=c.map.Things:GetThingsAtGrid(k)
+     if not t or not ground[t.Name] or t.IsWater~=false or num(t.IsFloor)~=0 or
+       not openPlot29(k) or virtual(c,k) or (list and num(list.Count)>0) or
+       not c.map:CheckGridWalkAble(k,c.strict) or at(c,k,c.T.Building) or
+       at(c,k,c.T.Npc) or at(c,k,c.T.Plant) or at(c,k,c.T.Item) then clear=false break end
+    end
+    if clear then
+     if survey then
+      c.alt41[i]=true
+      c.first41=c.first41 or q.delta31
+     else
+      local p=check(c,q)
+      if p and #p.rock+#p.water+#p.animal+#p.item+#p.tree+#p.grass==0 then
+       q.retry40=true
+       reserve(c,q)
+       return q,p
+      end
+     end
+    end
+   end
+  end
+ end
+end
+local function avoid41(why)
+ return why=="草木待複查" or why=="保護植物" or why=="原位保留箱骸" or
+  why=="寶庫" or why=="保護物品" or why=="糞便佔用必建格"
+end
+local function report44(c,j,why)
+ local h=j.block40
+ c.block41=(h and ("("..h.x..","..h.y..")") or "")..cause41(c,j,why)
+end
 local function inspectRoom31(c,j)
  j.full31=j.parts
  fit31(c,j)
  local p,why=check(c,j)
  if p then return j,p end
  -- A completed translated room can overlap only part of the original template.
- if why=="部分已建" or why=="建築藍圖" then
+ if why=="部分已建" or why=="建築藍圖" or (j.label=="院44" and why~="已有") then
   for _,v in ipairs(offsets32) do
    local matched=true
    for _,a in ipairs(j.full31) do
@@ -725,6 +797,11 @@ local function inspectRoom31(c,j)
     return j,nil,"已有"
    end
   end
+ end
+ if c.transplant and j.label=="院44" and (not c.build or c.patch40) and avoid41(why) then
+  report44(c,j,why)
+  -- Give the original position first chance after the normal programme of checks.
+  return j,nil,why
  end
  local ob=j.obstacle
  local n=ob and ob.name
@@ -755,6 +832,29 @@ end
 local function prior40(c,j)
  local g=c.prior40
  g[j.group]=g[j.group]+1
+end
+local function target41(h)
+ if h.hall then return "StoneRoof","Item_JadeLeftover" end
+ return "WoodRoof","Item_WoodLeftover"
+end
+local function snapshot41(c,j)
+ for _,a in ipairs(j.parts) do
+  if a[2]=="Wall" or a[2]=="Door" then
+   local p=c.g:Key2P(a[1])
+   local k=key(c,num(p[0])+(j.dx38 or 0),num(p[1])+(j.dy38 or 0))
+   local b=k and at(c,k,c.T.Building)
+   if b and b.IsValid and b.ID and b.def.Name==a[2] and num(b.Key)==k and
+    b.BuildingState==X.g_emBuildingState.Working and not virtual(c,k) then
+    local def,stuff=target41(j)
+    local d,s=b.RoofDef,b.RoofStuff
+    c.snap41[k]={id=b.ID,d=d,s=s,label=j.label,name=a[2]}
+    if ((d and d~="") or (s and s~="")) and (d~=def or s~=stuff) then
+     c.different41=c.different41+1
+     if a[2]=="Door" then c.door41=(c.door41 or 0)+1 end
+    end
+   end
+  end
+ end
 end
 local enqueue38,record39
 local function saveplan(c,j,p,why)
@@ -807,6 +907,12 @@ local function saveplan(c,j,p,why)
  elseif why=="無需清理" then c.empty=c.empty+1
  elseif why=="已有" then
   j.old40=true prior40(c,j)
+  if j.label=="院44" and c.transplant then
+   c.room41=j.dx38 and ("已建 偏移("..j.dx38..","..j.dy38..")") or "已建 原位"
+  end
+  if not c.build and c.transplant and j.group=="rooms" then
+   if not pcall(snapshot41,c,j) then c.snapError41=true end
+  end
   c.had=c.had+1 enqueue38(c,j)
   if c.build and not c.clear then
    for _,a in ipairs(j.parts) do
@@ -819,7 +925,8 @@ local function saveplan(c,j,p,why)
     if b and b.def.Name==a[2] then record39(c,b,j.label.." "..a[2]) end
    end
   end
- elseif why=="人物動物" or why=="使用中" or (c.transplant and why=="草木待複查") then
+ elseif why=="人物動物" or why=="使用中" or (c.transplant and why=="草木待複查")
+  or (c.patch40 and j.label=="院44" and avoid41(why)) then
   c.wait=c.wait+1 c.work[#c.work+1]=j
  else gap40(c,j,why) inc(c,why) end
 end
@@ -1038,6 +1145,7 @@ end
 local function brush38(c,h)
  local k=h.k
  local a=at(c,k,c.T.Plant)
+ if c.patch40 and a and (a.IsPlayerThing or a.GlowPlant) then return end
  if not a or not a.IsValid or a.ThingType~=c.T.Plant or locked(a) or a.AtRoom or num(a.Key)~=k
   or a.InYunYang~=false or a.areaLingPlant or a.bLingPlant~=false or num(a.Count)~=1
   or type(a.IsPlayerThing)~="boolean" or type(a.GlowPlant)~="boolean" then return end
@@ -1132,7 +1240,7 @@ end
 -- Repair also permits one unowned ordinary grass plant per blueprint cell.
 local function brush40(c,j)
  local h=j.block40
- if not h or h.pool or j.group~="rooms" or c.cut40[h.k] then return false end
+ if not h or h.pool or j.group~="rooms" or c.cut40[h.k] or j.delta31 then return false end
  local a=brush38(c,h)
  if not a then return false end
  local token=c.permit38 and c.permit38[h.k]
@@ -1182,6 +1290,10 @@ local function scan(c)
  for i,j in ipairs(c.fixed) do
   c.now="預檢 "..i.."/"..#c.fixed
   if i%3==0 then coroutine.yield() end
+  if c.transplant and not c.build and j.label=="院44" then
+   j.full31=j.parts
+   alternate41(c,j,true)
+  end
   if c.patch40 and j.group=="outer" then
    local _,why=check(c,j)
    if why=="已有" then saveplan(c,j,nil,why) else gap40(c,j,"未確認") end
@@ -1384,7 +1496,7 @@ enqueue38=function(c,j)
    local k=key(c,num(pos[0])+dx,num(pos[1])+dy)
    local b=k and at(c,k,c.T.Building)
    local r=c.roof40
-   r.rows[#r.rows+1]={k=k,name=a[2],id=b and b.ID,hall=j.hall,label=j.label}
+   r.rows[#r.rows+1]={k=k,name=a[2],id=b and b.ID,hall=j.hall,label=j.label,old=j.old40}
   end
  end
  if c.patch40 and j.old40 then return end
@@ -1598,6 +1710,11 @@ end
 
 local function completed37(c,j)
  enqueue38(c,j)
+ if j.label=="院44" then
+  for _,part in ipairs(j.parts) do if part[2]=="Door" then
+   c.room41=(j.delta31 and ("移位("..j.delta31..")") or "原位").." 門"..point37(c,part[1])
+  end end
+ end
  if j.retry40 then c.saved40=c.saved40+1 end
  if j.cx then
   c.results37[j.unique]=(j.try37>1 and "改建" or "成").."("..j.cx..","..j.cy..")"
@@ -1721,23 +1838,56 @@ local function tile40(c,h,write)
  local b=h.k and at(c,h.k,c.T.Building)
  if not (h.id and b and b.ID==h.id and b.IsValid and b.def.Name==h.name and num(b.Key)==h.k
    and b.BuildingState==X.g_emBuildingState.Working and not virtual(c,h.k)) then return false end
- local def,stuff="WoodRoof","Item_WoodLeftover"
- if h.hall then def,stuff="StoneRoof","Item_JadeLeftover" end
+ local def,stuff=target41(h)
+ local d,s=b.RoofDef,b.RoofStuff
+ local match=d==def and s==stuff
  if write then
-  if b.RoofDef and b.RoofDef~="" then
-   if b.RoofDef~=def or b.RoofStuff~=stuff then return "kept" end
-  else
-   if (b.RoofStuff and b.RoofStuff~="") or not b.ShowRoof or
-     not c.mgr:GetDef(c.T.Building,def,false) or not c.mgr:GetDef(c.T.Item,stuff,false) then return false end
-   b.RoofStuff=stuff
-   b.RoofDef=def
-   h.added=true
-  end
-  if not b.ShowRoof then return false end
-  b:ShowRoof()
+  if not match then
+   local occupied=(d and d~="") or (s and s~="")
+   local snap=c.snap41[h.k]
+   -- A fresh ID observed at placement cannot be a roof inherited from the save.
+   local fresh=c.fresh41[h.k]
+   local ours=not h.old and fresh and fresh.id==h.id and
+    ((fresh.d==d and fresh.s==s) or (c.align41 and (not fresh.d or fresh.d=="") and (not fresh.s or fresh.s=="")))
+   local permitted=c.align41 and h.old and snap and snap.id==h.id and snap.d==d and
+     snap.s==s and snap.label==h.label and snap.name==h.name
+   if h.old and snap and (snap.id~=h.id or snap.d~=d or snap.s~=s) then
+    h.keep41=true
+    return d and d~="" and "kept" or false
+   end
+   if occupied and not (ours or permitted) then
+    h.keep41=true
+    return d and d~="" and "kept" or false
+   end
+   if not b.ShowRoof or not c.mgr:GetDef(c.T.Building,def,false) or
+     not c.mgr:GetDef(c.T.Item,stuff,false) then return false end
+   local ok=pcall(function()
+    b.RoofStuff=stuff
+    b.RoofDef=def
+    b:ShowRoof()
+    assert(b.RoofDef==def and b.RoofStuff==stuff)
+   end)
+   if not ok then
+    pcall(function() b.RoofStuff=s b.RoofDef=d b:ShowRoof() end)
+    return false
+   end
+   h.changed41=occupied and true or false
+   h.added=not occupied
+  elseif b.ShowRoof then b:ShowRoof() else return false end
+  return true
  end
- if b.RoofDef==def and b.RoofStuff==stuff then return "ok" end
- if b.RoofDef and b.RoofDef~="" and not h.added then return "kept" end
+ if match then return "ok" end
+ if h.keep41 and d and d~="" then
+  local r=c.roof40
+  local tag=(h.name=="Wall" and "牆" or "門")
+  r[tag]=(r[tag] or 0)+1
+  local function name(v)
+   if not v or v=="" then return "空" end
+   return tostring(v):gsub("^Item_",""):gsub("[^%w_]",""):sub(1,22)
+  end
+  if not r.sample41 then r.sample41=tag.." "..name(d).."/"..name(s) end
+  return "kept"
+ end
  return false
 end
 local function roofs40(c)
@@ -1755,6 +1905,7 @@ local function roofs40(c)
    else
     c.q39.roof=c.q39.roof+1
     if h.added then r.added=r.added+1 end
+    if h.changed41 then r.changed41=(r.changed41 or 0)+1 end
    end
   else h.failed=not ok or not code end
   r.index=i+1
@@ -1776,6 +1927,9 @@ local function account39(c,v,receipt)
  local b=v.verified
  local s=c.q39
  record39(c,b,v.desc)
+ if c.transplant and v.b and v.j.group=="rooms" and (b.def.Name=="Wall" or b.def.Name=="Door") then
+  pcall(function() c.fresh41[num(b.Key)]={id=b.ID,d=b.RoofDef,s=b.RoofStuff} end)
+ end
  if not v.b then c.unread38=true return end
  c.trace37="建造待料 "..v.desc
  local ok,empty,n=pcall(clearBuild39,b)
@@ -1815,6 +1969,169 @@ local function audit39(c)
  c.now="竣工驗收 "..(s.index-1).."/"..#s.rows
  return s.index<=#s.rows
 end
+-- Workstations: do not call BuildFinish twice or replace a player's machines.
+local stations41={
+ {"HandWorkTable","手工桌"},{"StoneMaker","石匠台"},{"MedicineTable","製藥桌"},{"Kitchen","廚房"}
+}
+local function workshopType41(name)
+ for _,v in ipairs(stations41) do if v[1]==name then return v[2] end end
+end
+local function place41(c,a)
+ local mgr=c.mgr
+ local function place() return mgr:AddBuildingThing(a[1],a[2],c.map,a[3],a[4]) end
+ if not workshopType41(a[2]) then return place() end
+ local can,g,old=pcall(function()
+  local g=CS.GameMain.Instance
+  return g,g.QuickBuild
+ end)
+ if not can or type(old)~="boolean" or old then return place() end
+ -- Keep the native flag local to this synchronous placement, even on failure.
+ local changed=pcall(function() g.QuickBuild=true end)
+ if not changed then
+  assert(g.QuickBuild==old,"速建設定未核實")
+  return place()
+ end
+ local ok,b=pcall(place)
+ g.QuickBuild=old
+ assert(g.QuickBuild==old,"未能還原速建設定")
+ if not ok then error(b) end
+ return b
+end
+local function live41(w,r)
+ local t=w.map.Things:GetThingAtGrid(r.k,X.g_emThingType.Building)
+ if not t or not t.IsValid or not r.id or r.id<=0 or t.ID~=r.id or t.Key~=r.k or t.def.Name~=r.name then return nil,"位置失配" end
+ if t.BuildingState~=X.g_emBuildingState.Working then return nil,"未運作" end
+ if t.IsPlayerThing~=true then return nil,t.IsPlayerThing==false and "非本門" or "歸屬待核" end
+ if t.CheckCommandSingle and t:CheckCommandSingle("Build",false) then return nil,"仍有建造單" end
+ local pm=t.ProduceMachine
+ if not pm then return nil,"未讀到生產組件" end
+ local menu,queue=pm.m_lisProduceMenu,pm.m_lisProduceList
+ if not menu or not queue then return nil,"配方或隊列未讀到" end
+ return {b=t,pm=pm,menu=menu,queue=queue,n=num(menu.Count),q=num(queue.Count)}
+end
+local function get41(w,r)
+ local ok,x,why=pcall(live41,w,r)
+ if not ok then return nil,"介面未讀到" end
+ return x,why
+end
+local function workList41(map)
+ local w={map=map,rows={},idx=1,page=0}
+ local seen={}
+ for _,kind in ipairs(stations41) do
+  local rows={}
+  local list=map.Things:FindBuildingForName(kind[1])
+  if list then for i=0,num(list.Count)-1 do
+   local b=list[i]
+   if b and b.IsValid and b.ID and not seen[b.ID] and b.def.Name==kind[1] then
+    seen[b.ID]=true
+    local p=X.GridMgr.Inst:Key2P(num(b.Key))
+    rows[#rows+1]={k=b.Key,id=b.ID,name=kind[1],title=kind[2].."("..num(p[0])..","..num(p[1])..")"}
+   end
+  end end
+  table.sort(rows,function(a,b) return a.k<b.k end)
+  for _,r in ipairs(rows) do w.rows[#w.rows+1]=r end
+ end
+ return w
+end
+local function recipe41(x,i)
+ if not i or i<0 or i>=x.n then return end
+ local recipe=x.menu[i]
+ if not recipe or type(recipe.name)~="string" or recipe.name=="" then return end
+ local def=recipe.thingDef
+ local title=(def and def.ThingName) or recipe.name
+ if type(title)~="string" or title=="" then title=recipe.name end
+ return {key=recipe.name,title=title:gsub("[<>%c]"," "),product=def and def.Name,index=i}
+end
+local function page41(w)
+ w.pending=nil w.options={}
+ local r=w.rows[w.idx]
+ local x,why=get41(w,r)
+ if not x then return r.title.." "..why end
+ if x.n==0 then return r.title.." 配方0 隊列"..x.q end
+ w.page=w.page%math.ceil(x.n/4)
+ local out={r.title.." 隊列"..x.q,"配方頁 "..(w.page+1).."/"..math.ceil(x.n/4)}
+ for i=1,4 do
+  local v=recipe41(x,w.page*4+i-1)
+  if v then
+   w.options[i]=v
+   out[#out+1]=i.." "..v.title
+  end
+ end
+ out[#out+1]="先選編號，核對後再確認一單。"
+ return table.concat(out,"\n")
+end
+local function request41(w,r,slot)
+ local x,why=get41(w,r)
+ local old=w.pending
+ w.pending=nil
+ if not x then return r.title.." "..why end
+ local v=slot and w.options and w.options[slot] or nil
+ if slot==nil then v=old and old.v end
+ if not v then return "請先查看配方，選擇有效編號。" end
+ local cur=recipe41(x,v.index)
+ if not cur or v.key~=cur.key or v.title~=cur.title or v.product~=cur.product then
+  w.options=nil return "配方已變，請重新查看。"
+ end
+ local matches=0
+ for i=0,x.n-1 do
+  if x.menu[i] and x.menu[i].name==v.key then matches=matches+1 end
+ end
+ if matches~=1 then return "同名配方無法區分，請使用原版生產。" end
+ if slot then
+  w.pending={v=v,id=r.id,q=x.q}
+  return r.title.."\n"..v.title.."（"..v.key:gsub("[<>%c]"," ").."）\n未下單。確認後按遊戲預設材料加入一單。"
+ end
+ w.options=nil
+ if r.id~=old.id or x.q~=old.q or not x.pm.AddTask then return "工作台或隊列有變，未下單。" end
+ local ok,task=pcall(function() return x.pm:AddTask(v.key) end)
+ if ok and task then
+  local after=get41(w,r)
+  if after and after.q==x.q+1 then
+   for i=0,after.q-1 do
+    local t=after.queue[i]
+    if t and t.name==v.key and (t==task or (task.ID and task.ID==t.ID)) then
+     return r.title.." 已加入一單 "..v.title.."，隊列"..after.q.."。請查看備料和進度。"
+    end
+   end
+  end
+ end
+ return "加入結果未核實。請先查隊列，勿重複下單。"
+end
+function M:Workshop41(op)
+ if self.active then return "請先等營造結束。" end
+ local map=X.World.Instance.map
+ if not home(map) then self.work41=nil return "未確認無極在場。" end
+ if op=="native" then
+  self.work41=nil
+  local ok=pcall(function() CS.Wnd_GameMain.Instance:ProducePanelOpen() end)
+  if ok then return "已請求開啟原版生產。若未顯示，請用工坊查詢。" end
+  return "此版未能開啟原版生產，請用工坊查詢。"
+ end
+ local w=self.work41
+ if op=="scan" or not w or w.map~=map then
+  self.work41=nil
+  w=workList41(map)
+  self.work41=w
+  if op~="scan" and op~="show" then return "請先查工坊，再選配方。" end
+ end
+ if #w.rows==0 then return "未找到手工桌、石匠台、製藥桌或廚房。" end
+ if op=="scan" then
+  local out={"共"..#w.rows.."座，首選 "..w.rows[1].title}
+  for i=1,math.min(8,#w.rows) do
+   local r=w.rows[i]
+   local x,why=get41(w,r)
+   out[#out+1]=r.title.." "..(x and ("配方"..x.n.." 隊列"..x.q) or why)
+  end
+  return table.concat(out,"\n")
+ end
+ if op=="station" then w.idx=w.idx%#w.rows+1 w.page=0
+ elseif op=="page" then w.page=w.page+1
+ elseif op=="confirm" then return request41(w,w.rows[w.idx])
+ elseif op:match("^[1-4]$") then return request41(w,w.rows[w.idx],tonumber(op))
+ elseif op~="show" then w.pending=nil return "已取消選擇，沒有下單。" end
+ return page41(w)
+end
+
 local function parts37(c,j,first)
  for i=first,#j.parts do
   local a=j.parts[i]
@@ -1834,7 +2151,7 @@ local function parts37(c,j,first)
   local v={j=j,i=i,desc=desc,ticks=0}
   c.pending37=v
   local receipt=receipt38(c,a)
-  v.b=c.mgr:AddBuildingThing(k,a[2],c.map,a[3],a[4])
+  v.b=place41(c,a)
   local done=building37(c,v)
   if not done then
    if receipt then c.unread38=true end
@@ -2371,7 +2688,10 @@ local function summary(c)
   if q.sample or q.issue then out[#out+1]="待查 "..(q.sample or q.issue) end
   if c.diff38 then out[#out+1]=c.diff38 end
   local t=c.roof40
-  out[#out+1]="頂回讀"..q.roof.."/"..#t.rows.." 新增"..t.added.." 保留"..t.kept.." 未核"..q.roofFail
+  out[#out+1]="頂回讀"..q.roof.."/"..#t.rows.." 補"..t.added.." 改"..(t.changed41 or 0).." 留"..t.kept.." 未核"..q.roofFail
+  if t.sample41 then out[#out+1]="留牆"..(t["牆"] or 0).." 門"..(t["門"] or 0).." 例"..t.sample41 end
+  if c.room41 then out[#out+1]="院44 "..c.room41 end
+  if c.block41 then out[#out+1]="曾阻"..c.block41 end
   if t.first then out[#out+1]="查頂 "..t.first end
   if s and not c.patch40 then out[#out+1]="鋪地"..s.tiles.." 路"..s.road end
   if y then out[#out+1]="清草木"..y.removed.." 糞便"..y.cleaned.." 填水"..c.filled35.." 移獸"..c.moved35 end
@@ -2419,6 +2739,9 @@ local function summary(c)
   if c.transplant and not c.build then
    local a=c.prior40
    out[#out+1]="已辨識 "..a.rooms.."院 "..a.outer.."組 "..a.wonders.."奇觀"
+   if c.room41 then out[#out+1]="院44 "..c.room41
+   else out[#out+1]="院44 "..(c.block41 or "待建").." 備選"..(c.first41 or "無") end
+   out[#out+1]="舊頂差異"..c.different41.." 牆"..(c.different41-(c.door41 or 0)).." 門"..(c.door41 or 0)..(c.snapError41 and " 部分未讀" or "")
    local nc,nw=0,0
    for _,set in pairs(c.altCut37) do for _ in pairs(set) do nc=nc+1 end end
    for _,set in pairs(c.altWater37) do for _ in pairs(set) do nw=nw+1 end end
@@ -2524,8 +2847,8 @@ local function hallJade(confirm)
  if ok and marked then return "玉岩"..first.xy.." 已標記採礦，尚未採完。待弟子採完再預覽全宮。" end
  return "採礦指令未核實，請查看玉岩"..first.xy.." 的標記，勿連按。"
 end
-local function start(mode,scope,patch40)
- M.jade26=nil
+local function start(mode,scope,patch40,align41)
+ M.jade26=nil M.work41=nil
  M.pending27=nil M.details29=nil
  local rock=mode=="survey23" or mode=="clear23" or mode=="build23"
  local clear=mode=="grass23" or mode=="clear23" or (mode=="survey23" and scope~="all")
@@ -2545,6 +2868,7 @@ local function start(mode,scope,patch40)
   mgr=X.ThingMgr.Instance,grassOnly=mode=="grass23",build=mode=="grass23" or mode=="build" or mode=="clear23" or mode=="build23",rock=rock,clear=clear,empty=0,scope=scope,strict=false,res={},fixed={},work={},taken={},proposed={},reasons={},
   used={tree=0,item=0,grass=0,rock=0},est={tree=0,item=0,grass=0,rock=0},coords={},by={rooms=0,wonders=0,outer=0},
   ready=0,had=0,done=0,pieces=0,shift=0,wait=0,index=1,now="等待解除暫停"}
+ c.alt41={} c.snap41={} c.fresh41={} c.align41=align41 c.different41=0
  c.patch40=patch40 c.cut40={} c.gaps40={} c.backlog40={} c.round40=0 c.saved40=0
  c.roof40={rows={},index=1,pause=12,added=0,kept=0}
  c.prior40={rooms=0,outer=0,wonders=0}
@@ -2564,6 +2888,7 @@ local function start(mode,scope,patch40)
   c.pave38={doors={},q={},enabled=c.set35 and can and inspect~=nil,tiles=0,road=0,linked=0,reserved=0}
   if c.build and M.survey35 and M.survey35.map==map and M.survey35.n==n then c.permit35=M.survey35.water c.allowed36=M.survey35.enemies
    c.permit38=M.survey35.brush
+   c.alt41=M.survey35.alt41 or {} c.snap41=M.survey35.snap41 or {}
    c.sitesPermit37=M.survey35.sites c.waterPermit37=M.survey35.alt c.cutPermit37=M.survey35.cuts
   end
  end
@@ -2640,7 +2965,7 @@ function M:Smart22(op,scope)
  if op=="build23" then
   local v=self.survey35
   if not v or v.map~=X.World.Instance.map or v.n~=num(X.GridMgr.Inst.Size) then return "請先完成本圖③預覽，未施工。" end
-  if scope=="patch40" then return start(op,"all",true) end
+  if scope=="patch40" or scope=="align41" then return start(op,"all",true,scope=="align41") end
  end
  return start(op,scope)
 end
@@ -2724,7 +3049,7 @@ local function step(c)
   if coroutine.status(c.co)~="dead" then return end
   c.scanned=true c.co=nil
   if not c.build then
-   if c.transplant then M.survey35={brush=c.yard38.by,map=c.map,n=c.n,water=c.water35,enemies=c.approve36,sites=c.sites37,alt=c.altWater37,cuts=c.altCut37} end
+   if c.transplant then M.survey35={alt41=c.alt41,snap41=c.snap41,brush=c.yard38.by,map=c.map,n=c.n,water=c.water35,enemies=c.approve36,sites=c.sites37,alt=c.altWater37,cuts=c.altCut37} end
    return finish("驗收完成，未動工。")
   end
   if #c.work==0 and #c.q39.rows==0 and not (c.transplant and (#c.yard38.list>0 or #c.pave38.q>0)) then return finish(c.clear and "無可清區，未動工。" or "沒有待建區，未動工。") end
@@ -2784,6 +3109,7 @@ local function step(c)
   end
   if c.transplant and (c.built37.rooms+c.prior40.rooms<48 or c.built37.outer+c.prior40.outer<8 or
     c.checked40<3) then return finish("尚有缺項，請查看下方記錄。") end
+  if c.roof40.kept>0 then return finish("建築已核對，另有保留屋頂。") end
   return finish(c.unread38 and "施工結束，材料總帳待核。" or "施工結束，已驗收。")
  end
  if not j then return finish(c.clear and "清場結束，沒有建造。" or "施工結束，略過區可稍後再查。") end
@@ -2814,6 +3140,18 @@ local function step(c)
    return
   end
  else p,why=check(c,j) end
+ if c.patch40 and j.label=="院44" and not p and not j.delta31 and avoid41(why) then
+  report44(c,j,why)
+  if why=="草木待複查" and brush40(c,j) then return end
+  -- Wait for transient occupancy before using a previously surveyed, still empty plot.
+  if (j.retry or 0)>=3 then
+   local alt,plan=alternate41(c,j,false)
+   if alt then
+    j,p,why=alt,plan,nil
+    c.work[c.index]=j
+   end
+  end
+ end
  if p and p.animal and #p.animal>0 then
   local r=p.animal[1]
   if not c.evict35[r.id] and relocate35(c,j,r) then
@@ -2841,7 +3179,8 @@ local function step(c)
  elseif p then
   c.now="施工 "..j.label
   if not perform(c,j,p) then return end
- elseif c.transplant and not j.cx and temporary40(why) then
+ elseif c.transplant and not j.cx and (temporary40(why) or
+   (c.patch40 and j.label=="院44" and avoid41(why))) then
   if why=="草木待複查" and brush40(c,j) then return end
   j.retry40=true
   if (j.retry or 0)<12 then
@@ -2902,8 +3241,8 @@ function M:OnStep(dt)
  end
 end
 function M:OnSave() return {interrupted=self.active~=nil and self.active.build} end
-function M:OnLoad(d) self.pending27=nil self.details29=nil self.jade26=nil self.survey35=nil
+function M:OnLoad(d) self.work41=nil self.pending27=nil self.details29=nil self.jade26=nil self.survey35=nil
  self.loaded=true self.active=nil self.last=d and d.interrupted and "讀檔後已停工，請重新驗收。" or nil
 end
-function M:OnAfterLoad() self.pending27=nil self.details29=nil self.jade26=nil self.survey35=nil self.loaded=true self.active=nil end
-function M:OnLeave() self.pending27=nil self.details29=nil self.jade26=nil self.survey35=nil self.active=nil self.last=nil self.tick=0 self.loaded=false self.revealed=false self.debug22=nil end
+function M:OnAfterLoad() self.work41=nil self.pending27=nil self.details29=nil self.jade26=nil self.survey35=nil self.loaded=true self.active=nil end
+function M:OnLeave() self.work41=nil self.pending27=nil self.details29=nil self.jade26=nil self.survey35=nil self.active=nil self.last=nil self.tick=0 self.loaded=false self.revealed=false self.debug22=nil end
