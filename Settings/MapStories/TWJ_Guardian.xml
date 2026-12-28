@@ -1,4 +1,4 @@
-﻿<Stories><List><Story Name="TWJ_Guardian" Parent="BaseFillingStory"><DisplayName>開山護持</DisplayName><Desc>0.9.49 ⑧指定接應外門，不限首日。④接應同門 → ⑤外門一鍵修復，不限首日。①查進度。②查三妖，③查日期或補傳承。</Desc><Kind>None</Kind><Selections><li><Display>查名冊及耐久</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+﻿<Stories><List><Story Name="TWJ_Guardian" Parent="BaseFillingStory"><DisplayName>開山護持</DisplayName><Desc>0.9.50 ⑧指定接應外門，不限首日。④接應同門 → ⑤外門一鍵修復，不限首日。①查進度。②查三妖，③查日期或補傳承。</Desc><Kind>None</Kind><Selections><li><Display>查名冊及耐久</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function()return GameMain:GetMod("TWJ_Founders",true):action(0)end)
 local result19=ok and msg or "護持介面異常。若已操作接應，請勿繼續存檔，重讀操作前備份。"
 if not pcall(function() me:ShowMsgBox(result19,"查名冊及耐久") end) then me:TriggerStory("TWJ19_NoResult") end
@@ -379,17 +379,17 @@ if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本
 if not pcall(function() me:ShowMsgBox(msg,"工作限制") end) then me:TriggerStory("TWJ19_NoResult") end
 end</OKResult></li></Selections></Story>
 
-<Story Name="TWJ_BatchWork49" Parent="BaseFillingStory"><DisplayName>外門一鍵修復</DisplayName><Desc>先另存副本。②只修提拉米蘇、飛羽仙狂。③另含蓋斯特、獅子頭、寅子、小樓、狗叔、艾米麗。按下即補登缺失職別、解除已確認的怠工。跳過內門、有功法、有任務及身份未明者。</Desc><Kind>None</Kind><Selections><li><Display>查兩人狀態（只讀）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+<Story Name="TWJ_BatchWork49" Parent="BaseFillingStory"><DisplayName>外門一鍵修復</DisplayName><Desc>先另存副本。②只處理提拉米蘇、飛羽仙狂、申申如也、分米倉木。③另含之前指定接應的六人。②③擇一，按下即執行。保留內門、有功法、有任務及身份未明者。</Desc><Kind>None</Kind><Selections><li><Display>查開山四人狀態（只讀）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):BatchWork49(0) end)
 if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
-if not pcall(function() me:ShowMsgBox(msg,"兩人狀態") end) then me:TriggerStory("TWJ19_NoResult") end
-end</OKResult></li><li><Display>一鍵修復兩人</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):BatchWork49(2) end)
+if not pcall(function() me:ShowMsgBox(msg,"開山四人狀態") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>一鍵修復開山四人</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):BatchWork49(4) end)
 if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
-if not pcall(function() me:ShowMsgBox(msg,"兩人修復結果") end) then me:TriggerStory("TWJ19_NoResult") end
-end</OKResult></li><li><Display>一鍵修復八人</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):BatchWork49(8) end)
+if not pcall(function() me:ShowMsgBox(msg,"開山四人修復結果") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>一鍵修復十人</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):BatchWork49(10) end)
 if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
-if not pcall(function() me:ShowMsgBox(msg,"八人修復結果") end) then me:TriggerStory("TWJ19_NoResult") end
+if not pcall(function() me:ShowMsgBox(msg,"十人修復結果") end) then me:TriggerStory("TWJ19_NoResult") end
 end</OKResult></li><li><Display>返回開山護持</Display><OKResult>me:TriggerStory("TWJ_Guardian")</OKResult></li></Selections></Story>
 </List></Stories>
