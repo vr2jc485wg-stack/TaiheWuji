@@ -1,4 +1,4 @@
-﻿<Stories><List><Story Name="TWJ_Guardian" Parent="BaseFillingStory"><DisplayName>開山護持</DisplayName><Desc>0.9.43 ⑧指定接應外門，不限首日。④接應同門只需確認一次，請讓遊戲運行，①可查看進度。②查三妖，③查日期或補傳承。</Desc><Kind>None</Kind><Selections><li><Display>查名冊及耐久</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+﻿<Stories><List><Story Name="TWJ_Guardian" Parent="BaseFillingStory"><DisplayName>開山護持</DisplayName><Desc>0.9.43a ⑧指定接應外門，不限首日。④接應同門只需確認一次，請讓遊戲運行，①可查看進度。②查三妖，③查日期或補傳承。</Desc><Kind>None</Kind><Selections><li><Display>查名冊及耐久</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function()return GameMain:GetMod("TWJ_Founders",true):action(0)end)
 local result19=ok and msg or "護持介面異常。若已操作接應，請勿繼續存檔，重讀操作前備份。"
 if not pcall(function() me:ShowMsgBox(result19,"查名冊及耐久") end) then me:TriggerStory("TWJ19_NoResult") end
@@ -293,5 +293,47 @@ if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本
 if not pcall(function() me:ShowMsgBox(msg,"外門接應") end) then me:TriggerStory("TWJ19_NoResult") end
 end</OKResult></li></Selections></Story>
 
-<Story Name="TWJ_Workers43" Parent="BaseFillingStory"><DisplayName>指定輪迴者</DisplayName><Desc>不限首日。職位為分工建議，請在「工作」安排。日後自行挑選晉升，不會自動轉入內門。</Desc><Kind>None</Kind><Selections><li><Display>築工 · 蓋斯特</Display><OKResult>me:TriggerStory("TWJ_Workers43_1")</OKResult></li><li><Display>膳夫 · 獅子頭</Display><OKResult>me:TriggerStory("TWJ_Workers43_2")</OKResult></li><li><Display>獵戶 · 寅子</Display><OKResult>me:TriggerStory("TWJ_Workers43_3")</OKResult></li><li><Display>郎中 · 小樓</Display><OKResult>me:TriggerStory("TWJ_Workers43_4")</OKResult></li><li><Display>巧匠 · 狗叔</Display><OKResult>me:TriggerStory("TWJ_Workers43_5")</OKResult></li><li><Display>農人 · 艾米麗</Display><OKResult>me:TriggerStory("TWJ_Workers43_6")</OKResult></li><li><Display>返回開山護持</Display><OKResult>me:TriggerStory("TWJ_Guardian")</OKResult></li></Selections></Story>
+<Story Name="TWJ_Workers43" Parent="BaseFillingStory"><DisplayName>指定輪迴者</DisplayName><Desc>不限首日。職位為分工建議，請在「工作」安排。日後自行挑選晉升，不會自動轉入內門。</Desc><Kind>None</Kind><Selections><li><Display>築工 · 蓋斯特</Display><OKResult>me:TriggerStory("TWJ_Workers43_1")</OKResult></li><li><Display>膳夫 · 獅子頭</Display><OKResult>me:TriggerStory("TWJ_Workers43_2")</OKResult></li><li><Display>獵戶 · 寅子</Display><OKResult>me:TriggerStory("TWJ_Workers43_3")</OKResult></li><li><Display>郎中 · 小樓</Display><OKResult>me:TriggerStory("TWJ_Workers43_4")</OKResult></li><li><Display>巧匠 · 狗叔</Display><OKResult>me:TriggerStory("TWJ_Workers43_5")</OKResult></li><li><Display>農人 · 艾米麗</Display><OKResult>me:TriggerStory("TWJ_Workers43_6")</OKResult></li><li><Display>查外門狀態（只讀）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Worker43a(0) end)
+if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"外門狀態") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>修復已有外門…</Display><OKResult>me:TriggerStory("TWJ_Workers43a")</OKResult></li><li><Display>返回開山護持</Display><OKResult>me:TriggerStory("TWJ_Guardian")</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Workers43a_1" Parent="BaseFillingStory"><DisplayName>修復外門 · 蓋斯特</DisplayName><Desc>僅在測試副本操作。只嘗試重設此人的外門職別，可能重設工作偏好。已在工作表、已有完整資料、忙碌或身份不明請返回。</Desc><Kind>None</Kind><Selections><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Workers43a")</OKResult></li><li><Display>確認修復蓋斯特</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Worker43a(1) end)
+if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"外門核對") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Workers43a_2" Parent="BaseFillingStory"><DisplayName>修復外門 · 獅子頭</DisplayName><Desc>僅在測試副本操作。只嘗試重設此人的外門職別，可能重設工作偏好。已在工作表、已有完整資料、忙碌或身份不明請返回。</Desc><Kind>None</Kind><Selections><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Workers43a")</OKResult></li><li><Display>確認修復獅子頭</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Worker43a(2) end)
+if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"外門核對") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Workers43a_3" Parent="BaseFillingStory"><DisplayName>修復外門 · 寅子</DisplayName><Desc>僅在測試副本操作。只嘗試重設此人的外門職別，可能重設工作偏好。已在工作表、已有完整資料、忙碌或身份不明請返回。</Desc><Kind>None</Kind><Selections><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Workers43a")</OKResult></li><li><Display>確認修復寅子</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Worker43a(3) end)
+if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"外門核對") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Workers43a_4" Parent="BaseFillingStory"><DisplayName>修復外門 · 小樓</DisplayName><Desc>僅在測試副本操作。只嘗試重設此人的外門職別，可能重設工作偏好。已在工作表、已有完整資料、忙碌或身份不明請返回。</Desc><Kind>None</Kind><Selections><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Workers43a")</OKResult></li><li><Display>確認修復小樓</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Worker43a(4) end)
+if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"外門核對") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Workers43a_5" Parent="BaseFillingStory"><DisplayName>修復外門 · 狗叔</DisplayName><Desc>僅在測試副本操作。只嘗試重設此人的外門職別，可能重設工作偏好。已在工作表、已有完整資料、忙碌或身份不明請返回。</Desc><Kind>None</Kind><Selections><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Workers43a")</OKResult></li><li><Display>確認修復狗叔</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Worker43a(5) end)
+if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"外門核對") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Workers43a_6" Parent="BaseFillingStory"><DisplayName>修復外門 · 艾米麗</DisplayName><Desc>僅在測試副本操作。只嘗試重設此人的外門職別，可能重設工作偏好。已在工作表、已有完整資料、忙碌或身份不明請返回。</Desc><Kind>None</Kind><Selections><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Workers43a")</OKResult></li><li><Display>確認修復艾米麗</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Worker43a(6) end)
+if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"外門核對") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Workers43a" Parent="BaseFillingStory"><DisplayName>修復已有外門</DisplayName><Desc>先另存副本。只選工作表缺名、未修煉且由寶庫接應的人。請先試一位，確認後到日間重開工作表核對。</Desc><Kind>None</Kind><Selections><li><Display>蓋斯特</Display><OKResult>me:TriggerStory("TWJ_Workers43a_1")</OKResult></li><li><Display>獅子頭</Display><OKResult>me:TriggerStory("TWJ_Workers43a_2")</OKResult></li><li><Display>寅子</Display><OKResult>me:TriggerStory("TWJ_Workers43a_3")</OKResult></li><li><Display>小樓</Display><OKResult>me:TriggerStory("TWJ_Workers43a_4")</OKResult></li><li><Display>狗叔</Display><OKResult>me:TriggerStory("TWJ_Workers43a_5")</OKResult></li><li><Display>艾米麗</Display><OKResult>me:TriggerStory("TWJ_Workers43a_6")</OKResult></li><li><Display>返回名單</Display><OKResult>me:TriggerStory("TWJ_Workers43")</OKResult></li></Selections></Story>
 </List></Stories>

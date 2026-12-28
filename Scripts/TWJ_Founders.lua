@@ -759,6 +759,112 @@ local function present43(id)
  return false
 end
 
+-- Observe the role, job settings and actual task independently. The game UI
+-- may filter further, so no successful read here is a claim that the UI lists it.
+local function read43a(fn)
+ local ok,v=pcall(fn)
+ if ok then return v end
+end
+local function isrank43a(n,key)
+ local expected=read43a(function() return X.g_emNpcRank[key] end)
+ return expected~=nil and n.Rank==expected
+end
+local function inspect43a(n)
+ local count=read43a(function()return number43(n.JobEngine.BehaviouSetting.Count)end)
+ local busy=read43a(function()return n.JobEngine.CurJob~=nil end)
+ local worker=isrank43a(n,"Worker")
+ local role=worker and "工" or isrank43a(n,"Disciple") and "內" or isrank43a(n,"Joiner") and "待" or isrank43a(n,"Normal") and "普" or "?"
+ local outer=read43a(function() return n.IsWaiMen end)
+ local function yn(v) if v==true then return "+" elseif v==false then return "-" else return "?" end end
+ local visitor=read43a(function()return n.IsVistor end)
+ local inner=read43a(function()return n.IsDisciple end)
+ local label=role.." 外"..yn(outer).." 設"..tostring(count or "?").." 任"..yn(busy)
+ if visitor then label=label.." 客" end
+ if inner and not isrank43a(n,"Disciple") then label=label.." 修" end
+ if not n.IsPlayerThing or n.Camp~=X.Fight.g_emFightCamp.Player then label=label.." 異營" end
+ return {text=label,worker=worker,outer=outer,inner=inner,visitor=visitor,busy=busy,count=count,
+  ready=worker and outer==true and visitor==false and n.IsPlayerThing and n.Camp==X.Fight.g_emFightCamp.Player and count and count>0}
+end
+local function locate43a(map,id)
+ local active=map.Things:GetPlayerActiveNpcs()
+ local target
+ for j=0,active.Count-1 do
+  local n=active[j]
+  if n and rid(n)==id then
+   if target then return nil,"身份重複" end
+   target=n
+  end
+ end
+ if not target then return nil,"未在本圖名冊" end
+ local all=X.ThingMgr.Instance.NpcList
+ local found=0
+ for j=0,all.Count-1 do
+  local n=all[j]
+  if n and rid(n)==id then
+   if n.ID~=target.ID then return nil,"世界有同身份" end
+   found=found+1
+  end
+ end
+ if found~=1 then return nil,"名冊不一致" end
+ return target
+end
+local function report43a(map)
+ local lines={"職別／外門／設定數／有任務"}
+ local p=read43a(census)
+ local normal=p and (p[2] or p[4])
+ if normal then lines[#lines+1]=(p[2] and "無山 " or "無渡 ")..inspect43a(normal).text end
+ for _,row in ipairs(roster) do
+  local n,why=locate43a(map,row[1])
+  local mark=M.summoned43[key43(row[1])]
+  local suffix=mark=="pending" and " 待核" or not mark and n and " 無記" or ""
+  lines[#lines+1]=row[3].." "..(n and inspect43a(n).text or why)..suffix
+ end
+ return table.concat(lines,"\n")
+end
+local function outcome43a(label,n)
+ local s=inspect43a(n)
+ if s.ready then
+  return label.." 工作資料已讀到："..s.text.."。請關窗跑到工作時段，再查外門工作表。"
+ end
+ return label.." "..s.text.."。工作資料未核實。勿重召或覆蓋原檔，請查外門狀態。"
+end
+function M:Worker43a(i)
+ local map=X.World.Instance.map
+ if not map or (GameMain.IsLoading and GameMain:IsLoading()) then return "請先完成讀檔。" end
+ if i==0 then return report43a(map) end
+ local choice=roster[i]
+ if not choice or self.batch21 or not X.SchoolMgr.Instance.Created then return "未符合修復條件。" end
+ local row=entry43(choice[1])
+ if not row or (row.name~=choice[2] and row.name~=choice[3]) or row.race~="Human" then return "身份不符，未改動。" end
+ local mark=self.summoned43[row.k]
+ if mark~="outer" and mark~="pending" then return "沒有可用的接應紀錄，未改動。" end
+ local n,why=locate43a(map,row.id)
+ if not n then return why.."，未改動。" end
+ if not n.IsValid or n.IsDeath or not n.AtG or n.map~=map or not n.IsPlayerThing or raceName(n)~="Human"
+  or n.Camp~=X.Fight.g_emFightCamp.Player then return "非本門在場角色，未改動。" end
+ local s=inspect43a(n)
+ if s.ready then return choice[3].." 已有工作資料，未改動。"..s.text.."。若工作表缺名，請回報狀態頁。" end
+ if not (s.worker or isrank43a(n,"Normal") or isrank43a(n,"Joiner")) or s.inner~=false or s.visitor~=false
+   or not n.PropertyMgr or not n.PropertyMgr.Practice or n.PropertyMgr.Practice.Gong~=nil then
+  return "內門、訪客、有功法或身份不明，未改動。"..s.text
+ end
+ if s.busy~=false or s.count==nil then return "有任務或工作資料不可讀，未改動。"..s.text end
+ local oid=n.ID
+ -- Last parameter disables the native same-rank shortcut only for a
+ -- confirmed, idle Worker with an incomplete outer role or zero settings.
+ self.summoned43[row.k]="attempt43a"
+ local ok,result=pcall(function()
+  n:ChangeRank(X.g_emNpcRank.Worker,true,false,not s.worker)
+  local after=locate43a(map,row.id)
+  assert(after and after.ID==oid and after.AtG and after.IsPlayerThing and after.map==map and after.IsValid and not after.IsDeath)
+  local status=inspect43a(after)
+  if status.ready then self.summoned43[row.k]="checked43a" end
+  return outcome43a(choice[3],after)
+ end)
+ if not ok then return "重設中斷，勿重按或存檔，請重讀副本。" end
+ return result
+end
+
 function M:Invite43(i)
  local choice=roster[i]
  if not choice then return "名單以外，未接應。" end
@@ -777,7 +883,7 @@ function M:Invite43(i)
  if not spot then return "無極附近沒有可用位置，未接應。" end
  local phase="建立角色"
  local sent=false
- local ok=pcall(function()
+ local ok,result=pcall(function()
   local n=X.NpcRandomMechine.MakeReincarnateNpc(row.id)
   phase="核對輪迴者"
   assert(n and not n.IsDeath and rid(n)==row.id and raceName(n)==row.race and not n.AtG)
@@ -785,24 +891,24 @@ function M:Invite43(i)
   phase="加入門派"
   self.summoned43[row.k]="pending"
   sent=true
-  local placed=X.NpcMgr.Instance:AddNpc(n,spot,map,X.Fight.g_emFightCamp.Player) or n
-  assert(placed.ID==n.ID and rid(placed)==row.id and placed.IsValid and not placed.IsDeath)
-  assert(placed.AtG and placed.map==map)
-  phase="核對外門"
-  if not placed.IsWaiMen then placed:ChangeRank(X.g_emNpcRank.Worker,true,false,true) end
-  assert(placed.IsWaiMen and placed.IsPlayerThing and placed.AtG and placed.map==map)
-  local members=map.Things:GetPlayerActiveNpcs()
-  local count=0
-  for i=0,members.Count-1 do
-   if rid(members[i])==row.id then assert(members[i].ID==placed.ID) count=count+1 end
-  end
-  assert(count==1)
-  self.summoned43[row.k]="outer"
+  X.NpcMgr.Instance:AddNpc(n,spot,map,X.Fight.g_emFightCamp.Player)
+  -- The active list may only be populated after ChangeRank. Use the
+  -- exact freshly created object and verify the roster after registration.
+  local placed=n
+  assert(rid(placed)==row.id and placed.IsValid and not placed.IsDeath and placed.AtG and placed.map==map)
+  phase="登記外門工人"
+  assert(placed.Camp==X.Fight.g_emFightCamp.Player and not isrank43a(placed,"Disciple") and placed.IsDisciple~=true)
+  placed:ChangeRank(X.g_emNpcRank.Worker,true,false,false)
+  phase="核對工作資料"
+  local after=locate43a(map,row.id)
+  assert(after and after.ID==n.ID and after.AtG and after.map==map and after.IsPlayerThing and after.IsValid and not after.IsDeath)
+  if inspect43a(after).ready then self.summoned43[row.k]="outer" end
+  return outcome43a(choice[3],after)
  end)
  if not ok then
   return row.title.."「"..phase.."」未核實。"..(sent and "可能已到場，勿再召喚。" or "").."請勿存檔，重讀召喚前副本。"
  end
- return choice[3].." 已加入外門。請在「工作」安排"..choice[4].."，日後可自行挑選晉升。"
+ return result
 end
 end
 
