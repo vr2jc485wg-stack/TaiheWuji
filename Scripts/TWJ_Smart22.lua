@@ -1,4 +1,4 @@
--- TaiheWuji iPad test 0.9.37. All positions are absolute map cells after expansion.
+-- TaiheWuji offline iPad test 0.9.38. All positions are absolute map cells after expansion.
 local M=GameMain:NewMod("TWJ_Smart22")
 local X=CS.XiaWorld
 local defs={{"Wall","Item_JadeBlock",3},{"Door","Item_JadeBlock",3},{"Bed","Item_DarksteelBlock",3},{"Building_SmallVase","Item_JadeBlock",3},{"Building_ItemShelf","Item_LingCrystalBlock",3},{"Door","Item_JadeBlock",2},{"MedicineTable","Item_DarksteelBlock",3},{"StreetLight","Item_JadeBlock",3},{"HandWorkTable","Item_DarksteelBlock",3},{"PuppetPlace",nil,3},{"Table","Item_DarksteelBlock",3},{"Door","Item_JadeBlock",4},{"Kitchen","Item_DarksteelBlock",3},{"CalligraphyTable","Item_DarksteelBlock",3},{"Building_Screen1","Item_JadeBlock",3},{"Building_BookShelf","Item_JadeBlock",3},{"GuzhengTable","Item_DarksteelBlock",3},{"GoTable","Item_DarksteelBlock",3},{"CageShelf","Item_DarksteelBlock",3},{"Wall","Item_LingCrystalBlock",3},{"Door","Item_LingCrystalBlock",3},{"Building_MagicCushion","Item_LingCrystalBlock",3},{"StreetLight","Item_LingCrystalBlock",3},{"Building_BookShelf","Item_LingCrystalBlock",3},{"Building_SmallVase","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_LingCrystalBlock",3},{"FengShui","Item_DarksteelBlock",3},{"StoneMaker","Item_DarksteelBlock",3},{"Door","Item_LingCrystalBlock",1},{"RefiningCushion","Item_DarksteelBlock",3},{"DanStove","Item_DarksteelBlock",3},{"Building_SacrificialTable","Item_DarksteelBlock",3},{"Building_BookShelf_CangJing","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_JadeBlock",3},{"Wall","Item_DarksteelBlock",3},{"Door","Item_DarksteelBlock",4},{"CalligraphyTable","Item_RoughWoodBlock",3},{"Building_SmallVase","Item_DarksteelBlock",3}}
@@ -238,12 +238,18 @@ local function leave31(c,a,k)
  elseif (n~="Grass" and n~="LongGrass") or not a.IsPlayerThing then return false end
  return openPlot29(k)
 end
+local function loose38(c,a,k)
+ return c.transplant and a and a.ThingType==c.T.Item and num(a.Key)==k and classify(a,c.T,false)== "item"
+end
+local function omit38(c,k)
+ return leave31(c,at(c,k,c.T.Plant),k) or loose38(c,at(c,k,c.T.Item),k)
+end
 local function fit31(c,j)
  local parts,occupied={},{}
  j.omit31=0
  for _,part in ipairs(j.parts) do
   local k=part[1]
-  if part[2]=="Building_SmallVase" and not at(c,k,c.T.Building) and leave31(c,at(c,k,c.T.Plant),k) then
+  if part[2]=="Building_SmallVase" and not at(c,k,c.T.Building) and omit38(c,k) then
    j.omit31=j.omit31+1
   else
    parts[#parts+1]=part
@@ -534,6 +540,15 @@ local function check(c,j)
   if not c.mgr:GetDef(T.Building,a[2],false) or (a[3] and not c.mgr:GetDef(T.Item,a[3],false)) then return nil,"缺定義" end
  end
  if same==#j.parts then return nil,"已有" end
+ if same>0 and c.transplant and j.group=="rooms" then
+  local onlyVases=true
+  for _,part in ipairs(j.parts) do
+   local b=at(c,part[1],T.Building)
+   if not (b and b.def.Name==part[2] and num(b.Key)==part[1] and b.BuildingState==X.g_emBuildingState.Working)
+    and not (part[2]=="Building_SmallVase" and not b and not virtual(c,part[1])) then onlyVases=false break end
+  end
+  if onlyVases then return nil,"已有" end
+ end
  if same>0 then return nil,"部分已建" end
  local plan={grass={},rock={},tree={},item={},water={},animal={},npc36={},shore=0}
  if j.cx and unsafe(c,{x=j.cx-10,y=j.cy-10,u=j.cx+10,v=j.cy+10}) then return nil,"敵對附近" end
@@ -552,10 +567,16 @@ local function check(c,j)
    plan[kind][#plan[kind]+1]={h=h,k=h.k,a=a,id=num(a.ID),name=a.def.Name,kind=kind}
    return
   end
-  if h.spare31 and leave31(c,a,h.k) then
+  if c.transplant and a.ThingType==T.Plant and (high27[a.def.Name] or low27[a.def.Name] or wild[a.def.Name] or a.def.Name=="TreeGinkgo_Dead") then
+   local token=c.yard38.by[h.k]
+   if not c.strict and token and token.id==num(a.ID) and token.name==a.def.Name then return end
+   return "草木待複查"
+  end
+  if h.spare31 and (leave31(c,a,h.k) or loose38(c,a,h.k)) then
    plan.kept31=(plan.kept31 or 0)+1
    return
   end
+  if c.transplant and a.ThingType==T.Item and a.def.Name=="Item_Shit" then return "糞便佔用必建格" end
   if box31(a.def.Name) then return "原位保留箱骸" end
   local kind,why=classify(a,T,allowRock,c.transplant)
   if kind=="tree" and not trees[a.def.Name] and
@@ -678,11 +699,12 @@ local function inspectRoom31(c,j)
     local k=key(c,num(pos[0])+v[1],num(pos[1])+v[2])
     local b=k and at(c,k,c.T.Building)
     if not (b and b.def.Name==a[2] and num(b.Key)==k and b.BuildingState==X.g_emBuildingState.Working) and
-       not (k and not b and a[2]=="Building_SmallVase" and leave31(c,at(c,k,c.T.Plant),k)) then
+       not (k and not b and a[2]=="Building_SmallVase" and not virtual(c,k)) then
      matched=false break
     end
    end
    if matched then
+    j.dx38=v[1] j.dy38=v[2]
     for _,h in ipairs(j.cells) do
      local k=key(c,h.x+v[1],h.y+v[2])
      if k then c.res[k]=true end
@@ -711,6 +733,7 @@ end
 local function inc(c,why)
  c.reasons[why]=(c.reasons[why] or 0)+1
 end
+local enqueue38
 local function saveplan(c,j,p,why)
  if why=="水域" and c.transplant then noteWater36(c,j) end
  local ob=j.obstacle
@@ -759,7 +782,7 @@ local function saveplan(c,j,p,why)
   end
   c.work[#c.work+1]=j
  elseif why=="無需清理" then c.empty=c.empty+1
- elseif why=="已有" then c.had=c.had+1
+ elseif why=="已有" then c.had=c.had+1 enqueue38(c,j)
  elseif why=="人物動物" or why=="使用中" then c.wait=c.wait+1 c.work[#c.work+1]=j
  else inc(c,why) end
 end
@@ -966,6 +989,80 @@ local function prune37(c)
   end
  end
 end
+-- A survey authorises individual objects, never the contents of an entire cell.
+local function brush38(c,h)
+ local k=h.k
+ local a=at(c,k,c.T.Plant)
+ if not a or not a.IsValid or a.ThingType~=c.T.Plant or locked(a) or a.AtRoom or num(a.Key)~=k
+  or a.InYunYang~=false or a.areaLingPlant or a.bLingPlant~=false or num(a.Count)~=1
+  or type(a.IsPlayerThing)~="boolean" or type(a.GlowPlant)~="boolean" then return end
+ local n=a.def.Name
+ if not (matches(a,"HighPlant") and (high27[n] or n=="TreeGinkgo_Dead")
+  or matches(a,"LowPlant") and (low27[n] or wild[n])) then return end
+ if not safe27(c,h) or at(c,k,c.T.Npc) then return end
+ local l=c.map.Things:GetThingsAtGrid(k)
+ if not l or num(l.Count)~=1 or num(l[0].ID)~=num(a.ID) then return end
+ local t=c.map.Terrain:GetTerrain(k)
+ if not (ground[t.Name] or t.Name=="LingSoil" or t.Name=="Mud" or t.Name=="WetLand") then return end
+ return a
+end
+local function sweepPlan38(c)
+ local s=c.yard38
+ for _,j in ipairs(c.fixed) do
+  for _,h in ipairs(j.cells) do if h.pool then s.pool[h.k]=true end end
+ end
+ for x=c.o+1,c.o+121 do
+  if (x-c.o)%2==1 then c.now="查宮內草木 "..(x-c.o).."/121" coroutine.yield() end
+  for y=c.o+1,c.o+121 do
+   local k=key(c,x,y)
+   local h={k=k,x=x,y=y}
+   if not s.pool[k] then
+    local a=brush38(c,h)
+    if a then
+     h.id=num(a.ID) h.name=a.def.Name
+     local old=c.permit38 and c.permit38[k]
+     if not c.build or (old and old.id==h.id and old.name==h.name) then
+      s.list[#s.list+1]=h s.by[k]=h
+     end
+    end
+   end
+  end
+ end
+end
+local function sweepStep38(c)
+ local s=c.yard38
+ if s.wait then
+  local left={}
+  for _,h in ipairs(s.wait) do
+   local a=at(c,h.k,c.T.Plant)
+   local l=c.map.Things:GetThingsAtGrid(h.k)
+   local still=a and num(a.ID)==h.id
+   if l then for i=0,num(l.Count)-1 do if num(l[i].ID)==h.id then still=true end end end
+   if still then
+    c.trace37="清草木 "..h.name.."("..h.x..","..h.y..")"
+    assert(s.ticks<36,"清除後原格未核實")
+    left[#left+1]=h
+   else s.removed=s.removed+1 end
+  end
+  if #left>0 then s.wait=left s.ticks=s.ticks+1 return true end
+  s.wait=nil c.trace37=nil
+ end
+ if s.idx>#s.list then return false end
+ danger(c)
+ s.wait={} s.ticks=0
+ for i=s.idx,math.min(s.idx+15,#s.list) do
+  local h=s.list[i] s.idx=i+1
+  local a=brush38(c,h)
+  if a and num(a.ID)==h.id and a.def.Name==h.name then
+   c.trace37="清草木 "..h.name.."("..h.x..","..h.y..")"
+   s.wait[#s.wait+1]=h
+   c.mgr:RemoveThing(a,false,false)
+  else s.skipped=s.skipped+1 end
+ end
+ c.now="清宮內草木 "..s.removed.."/"..#s.list
+ return true
+end
+
 local function scan(c)
  layouts(c)
  c.foot36={}
@@ -987,7 +1084,7 @@ local function scan(c)
   for _,w in ipairs(sites) do c.now="選址 "..w[2] seek(c,w) coroutine.yield() end
   prune37(c)
  end
- if c.transplant then danger(c) end
+ if c.transplant then danger(c) sweepPlan38(c) danger(c) end
  local pending={}
  local function inspect(j,again)
   local q,p,why
@@ -1171,7 +1268,232 @@ local function clearOne37(c,j,r)
  c.mgr:RemoveThing(a,false,false)
  return true
 end
+local function floorMat38(j)
+ if j.hall then return "Item_JadeLeftover" end
+ if j.label=="院24" then return "Item_WoodLeftover" end
+ for _,a in ipairs(j.parts) do
+  if a[2]=="Bed" then return "Item_JadeLeftover" end
+  if a[2]=="DanStove" or a[2]=="RefiningCushion" or a[2]=="Building_MagicCushion" then
+   return j.parts[1][3]=="Item_LingCrystalBlock" and "Item_LingCrystalLeftover" or "Item_JadeLeftover"
+  end
+ end
+ return "Item_GrayRockLeftover"
+end
+enqueue38=function(c,j)
+ if not c.transplant or j.group~="rooms" or not c.build then return end
+ local s=c.pave38
+ local dx,dy=j.dx38 or 0,j.dy38 or 0
+ local mat=floorMat38(j)
+ local entry=j.cells[1]
+ local door=key(c,entry.x+dx,entry.y+dy)
+ if door then
+  if j.hall then table.insert(s.doors,1,door) else s.doors[#s.doors+1]=door end
+ end
+ for _,h in ipairs(j.cells) do
+  if h.interior31 and not h.pool then
+   local k=key(c,h.x+dx,h.y+dy)
+   if k then s.q[#s.q+1]={k=k,label=j.label,stuff=mat,name="Floor1"} end
+  end
+ end
+end
+local function ground38(c,k,road)
+ if virtual(c,k) or at(c,k,c.T.Plant) then return end
+ local a=X.AreaMgr.Instance
+ if not a or a:CheckArea(k,"Plant") or a:CheckArea(k,"DisciplePlant") or a:CheckArea(k,"LingPlant")
+  or a:CheckArea(k,"Breeding") then return end
+ local b=at(c,k,c.T.Building)
+ if road then
+  if b or at(c,k,c.T.Item) or at(c,k,c.T.Npc) or not openPlot29(k)
+   or not c.map:CheckGridWalkAble(k,true) then return end
+ elseif b and b.BuildingState~=X.g_emBuildingState.Working then return end
+ if c.map.Terrain.GetTerrainDataUnit then
+  local unit=c.map.Terrain:GetTerrainDataUnit(k)
+  if unit and unit.Top and unit.Top.IsFloor==1 then return "keep" end
+ end
+ local t=c.map.Terrain:GetTerrain(k)
+ if t and t.IsWater==false then
+  if num(t.IsFloor)==1 then return "keep" end
+  if num(t.IsFloor)==0 and ground[t.Name] then return "plain" end
+ end
+end
+local function laid38(c,h)
+ local terrain=c.map.Terrain
+ local t=terrain:GetTerrain(h.k)
+ local ok=t and t.Name==h.name and num(t.IsFloor)==1
+ if terrain.GetTerrainDataUnit then
+  local unit=terrain:GetTerrainDataUnit(h.k)
+  if unit and unit.Top and unit.Top.Name==h.name and num(unit.Top.IsFloor)==1 then ok=true end
+  if ok and unit and unit.Stuff==h.stuff then return true end
+ end
+ return ok and terrain.CheckTerrain and terrain:CheckTerrain(h.k,h.name,h.stuff,X.g_emThingDir.Down)==true
+end
+local function paveStep38(c)
+ local s=c.pave38
+ if s.wait then
+  local left={}
+  for _,h in ipairs(s.wait) do
+   if laid38(c,h) then
+    if h.road then s.road=s.road+1 else s.tiles=s.tiles+1 end
+   else
+    c.trace37=h.label.." 鋪地"..point37(c,h.k)
+    assert(s.ticks<36,"地板或材質未核實")
+    left[#left+1]=h
+   end
+  end
+  if #left>0 then s.wait=left s.ticks=s.ticks+1 return true end
+  s.wait=nil c.trace37=nil
+ end
+ if #s.q==0 then return false end
+ if not s.enabled then s.q={} s.unavailable=true return false end
+ s.wait={} s.ticks=0
+ for i=1,24 do
+  local h=table.remove(s.q)
+  if not h then break end
+  c.trace37=h.label.." 鋪地"..point37(c,h.k)
+  local state=ground38(c,h.k,h.road)
+  if state=="plain" and c.mgr:GetDef(c.T.Item,h.stuff,false) then
+   s.wait[#s.wait+1]=h
+   c.map.Terrain:SetTerrain(h.k,h.name,true,h.stuff,X.g_emThingDir.Down,-1,false)
+  elseif state~="keep" then s.reserved=s.reserved+1 end
+ end
+ c.now=c.trace37 or "核對鋪地"
+ return true
+end
+-- Connect only completed doors. A single breadth-first tree shares trunks between paths.
+local function roads38(c)
+ local s=c.pave38
+ if #s.doors<2 or not s.enabled then return end
+ local targets,seen,prev,network,queue={},{},{},{},{}
+ for _,k in ipairs(s.doors) do targets[k]=true end
+ local function visit(x,y,parent)
+  if x<c.o+4 or x>c.o+118 or y<c.o+25 or y>c.o+120 then return end
+  local k=num(c.g:P2Key(x,y))
+  if seen[k] then return end
+  seen[k]=true
+  if (not c.res[k] or targets[k]) and ground38(c,k,true) then
+   prev[k]=parent
+   queue[#queue+1]={x,y,k}
+  end
+ end
+ for _,k in ipairs(s.doors) do
+  local p=c.g:Key2P(k)
+  visit(num(p[0]),num(p[1]),nil)
+  if #queue>0 then break end
+ end
+ local i=1
+ while queue[i] do
+  local h=queue[i]
+  local x,y,k=h[1],h[2],h[3]
+  if targets[k] then
+   s.linked=s.linked+1
+   local u=k
+   while u and not network[u] do
+    network[u]=true
+    s.q[#s.q+1]={k=u,label="石路",stuff="Item_GrayRockLeftover",name="Floor2",road=true}
+    u=prev[u]
+   end
+  end
+  visit(x+1,y,k) visit(x-1,y,k) visit(x,y+1,k) visit(x,y-1,k)
+  i=i+1
+  if i%96==0 then c.now="規劃石路 "..s.linked.."/"..#s.doors coroutine.yield() end
+ end
+end
+local bill38={
+ ["Bed|Item_DarksteelBlock"]={Item_DarksteelBlock=8},
+ ["Build_TheBigGate|Item_JadeBlock"]={Item_JadeBlock=120},
+ ["Building_BigSwordPillar|Item_DarksteelBlock"]={Item_DarksteelBlock=40},
+ ["Building_BookShelf_CangJing|Item_LingCrystalBlock"]={Item_LingCrystalBlock=8},
+ ["Building_BookShelf|Item_JadeBlock"]={Item_JadeBlock=8},
+ ["Building_BookShelf|Item_LingCrystalBlock"]={Item_LingCrystalBlock=8},
+ ["Building_ItemShelf|Item_LingCrystalBlock"]={Item_LingCrystalBlock=8},
+ ["Building_MagicCushion|Item_LingCrystalBlock"]={Item_LingCrystalBlock=40,Item_LingStone=25},
+ ["Building_SacrificialTable|Item_DarksteelBlock"]={Item_DarksteelBlock=10},
+ ["Building_Screen1|Item_JadeBlock"]={Item_JadeBlock=8},
+ ["Building_SmallVase|Item_JadeBlock"]={Item_JadeBlock=4},
+ ["Building_SmallVase|Item_LingCrystalBlock"]={Item_LingCrystalBlock=4},
+ ["Building_StoneLion|Item_JadeBlock"]={Item_JadeBlock=24},
+ ["Building_StoneLion|Item_LingCrystalBlock"]={Item_LingCrystalBlock=24},
+ ["CageShelf|Item_DarksteelBlock"]={Item_DarksteelBlock=12},
+ ["CalligraphyTable|Item_DarksteelBlock"]={Item_DarksteelBlock=8},
+ ["DanStove|Item_DarksteelBlock"]={Item_DarksteelBlock=20},
+ ["Door|Item_JadeBlock"]={Item_JadeBlock=4},
+ ["Door|Item_LingCrystalBlock"]={Item_LingCrystalBlock=4},
+ ["FengShui|Item_DarksteelBlock"]={Item_DarksteelBlock=16},
+ ["GoTable|Item_DarksteelBlock"]={Item_DarksteelBlock=4},
+ ["GuzhengTable|Item_DarksteelBlock"]={Item_DarksteelBlock=8},
+ ["HandWorkTable|Item_DarksteelBlock"]={Item_DarksteelBlock=8},
+ ["Kitchen|Item_DarksteelBlock"]={Item_DarksteelBlock=8},
+ ["MedicineTable|Item_DarksteelBlock"]={Item_DarksteelBlock=8},
+ ["RefiningCushion|Item_DarksteelBlock"]={Item_DarksteelBlock=20},
+ ["StoneMaker|Item_DarksteelBlock"]={Item_DarksteelBlock=16},
+ ["StreetLight|Item_JadeBlock"]={Item_JadeBlock=10},
+ ["StreetLight|Item_LingCrystalBlock"]={Item_LingCrystalBlock=10},
+ ["Table|Item_DarksteelBlock"]={Item_DarksteelBlock=4},
+ ["Wall|Item_JadeBlock"]={Item_JadeBlock=2},
+ ["Wall|Item_LingCrystalBlock"]={Item_LingCrystalBlock=2},
+}
+-- Snapshot values, never keep a reference to a mutable C# array.
+local function read38(w,n)
+ local count=num(w:GetItemCount(n))
+ local arr=w:GetItemData(n)
+ if not arr then return {count=count,len=0} end
+ local len=num(arr.Length)
+ assert(len>=2 and len<=16)
+ local v={count=count,len=len}
+ for i=0,len-1 do v[i]=num(arr[i]) end
+ return v
+end
+local function receipt38(c,a)
+ if not c.transplant then return end
+ local cost=bill38[a[2].."|"..(a[3] or "-")]
+ if not cost then return end
+ local accessible,w=pcall(function() return X.World.Instance.Warehouse end)
+ if not accessible or not w then c.unread38=true return end
+ local before={}
+ for name in pairs(cost) do
+  local ok,v=pcall(read38,w,name)
+  if ok then before[name]=v else c.unread38=true c.diff38=c.diff38 or ("未讀到 "..name) end
+ end
+ return {before=before,cost=cost,w=w}
+end
+local function settle38(c,t,done)
+ if not t then return end
+ if not done then c.unread38=true return end
+ -- Compare within ONE synchronous placement only. No comparison across game ticks.
+ for name,b in pairs(t.before) do
+  local ok,z=pcall(read38,t.w,name)
+  if not ok or (b.len~=0 and b.len~=z.len) then c.unread38=true
+  else
+   local changed,amount,slot=0,0
+   for i=0,z.len-1 do
+    local d=z[i]-(b[i] or 0)
+    if d~=0 then changed=changed+1 amount=d slot=i end
+   end
+   local cost=t.cost[name]
+   if changed==0 and z.count==b.count then
+    c.clean38=c.clean38+1
+   elseif changed==1 and amount>0 and (amount==cost or amount==2*cost)
+    and z[slot]>=amount and (z.count==b.count or z.count==b.count-amount)
+    and (not c.needSlot38 or slot==c.needSlot38) and t.w.RemoveItemNeed then
+    c.trace37="核對新增需求 "..name.." +"..amount
+    t.w:RemoveItemNeed(amount,name)
+    local after=read38(t.w,name)
+    assert(after.count==b.count and (after.len==z.len or after.len==b.len),"材料需求回讀不符")
+    for i=0,math.max(after.len,b.len)-1 do
+     assert((after[i] or 0)==(b[i] or 0),"材料欄回讀不符")
+    end
+    c.needSlot38=slot
+    c.refund38=c.refund38+amount
+   else
+    c.unread38=true
+    c.diff38=c.diff38 or name.." "..changed.."欄 Δ"..amount
+   end
+  end
+ end
+end
+
 local function completed37(c,j)
+ enqueue38(c,j)
  if j.cx then
   c.results37[j.unique]=(j.try37>1 and "改建" or "成").."("..j.cx..","..j.cy..")"
  end
@@ -1231,8 +1553,11 @@ local function parts37(c,j,first)
   end
   local v={j=j,i=i,desc=desc,ticks=0}
   c.pending37=v
+  local receipt=receipt38(c,a)
   v.b=c.mgr:AddBuildingThing(k,a[2],c.map,a[3],a[4])
-  if not building37(c,v) then return false end
+  local done=building37(c,v)
+  settle38(c,receipt,done and v.b~=nil)
+  if not done then return false end
   c.pending37=nil
   c.pieces=c.pieces+1
  end
@@ -1726,7 +2051,20 @@ local function summary(c)
  end
  if c.scanned then
   out[#out+1]=(c.clear and "預檢可清 " or "預檢可建 ")..c.by.rooms.."院 "..c.by.wonders.."奇觀 "..c.by.outer.."組，已有"..c.had.." 待查"..c.wait
-  out[#out+1]="預計清草木"..c.est.grass..(c.transplant and " 移植" or " 移樹")..c.est.tree.." 搬物"..c.est.item..(c.rock and " 清岩"..c.est.rock or "")
+  if c.transplant then
+   local s=c.pave38
+   local y=c.yard38
+   if c.build then
+    out[#out+1]="清草木"..y.removed.." 略"..y.skipped.." 鋪地"..s.tiles.." 石路"..s.road.." 接門"..s.linked
+    out[#out+1]="釋放新增需求"..c.refund38..(c.unread38 and " 部分未核" or " 核對"..c.clean38)
+    if c.diff38 then out[#out+1]=c.diff38 end
+   else
+    out[#out+1]="宮內清草木"..#y.list.." 搬物"..c.est.item.." 清岩"..c.est.rock.." 略花瓶"..c.omit31
+   end
+   if not s.enabled then out[#out+1]="鋪地接口不可用" end
+  else
+   out[#out+1]="預計清草木"..c.est.grass.." 移樹"..c.est.tree.." 搬物"..c.est.item..(c.rock and " 清岩"..c.est.rock or "")
+  end
   if c.transplant then
    if c.build then
     out[#out+1]="已填水"..c.filled35.." 移獸"..c.moved35.." 靈土清石"..c.preserved35
@@ -1741,7 +2079,7 @@ local function summary(c)
    for _,set in pairs(c.altWater37) do for _ in pairs(set) do nw=nw+1 end end
    if nc+nw>0 then out[#out+1]="奇觀含備選最多清草木岩"..nc.." 填水"..nw end
   end
-  if c.hall and not c.build then out[#out+1]="正殿預檢 "..c.hall end
+  if c.hall and not c.build and not c.transplant then out[#out+1]="正殿預檢 "..c.hall end
   if c.build and not c.clear then
    out[#out+1]="本次建成 "..c.built37.rooms.."院 "..c.built37.outer.."組 "..c.built37.wonders.."奇觀"
   end
@@ -1752,7 +2090,8 @@ local function summary(c)
   if #c.coords>0 and not c.build then out[#out+1]="改址"..c.shift.." "..table.concat(c.coords," ") end
  end
  if c.build then
-  out[#out+1]="完成"..c.done.."區 "..(c.clear and "未建造" or (c.pieces.."件")).."，清草木"..c.used.grass..(c.rock and " 清岩"..c.used.rock or "")..(c.clear and "" or (c.transplant and " 移植" or " 移樹")..c.used.tree.." 搬物"..c.used.item)
+  if c.transplant then out[#out+1]="核實"..c.pieces.."件 搬物"..c.used.item.." 清岩"..c.used.rock.." 保留地格"..c.pave38.reserved
+  else out[#out+1]="完成"..c.done.."區 "..(c.clear and "未建造" or (c.pieces.."件")).."，清草木"..c.used.grass..(c.rock and " 清岩"..c.used.rock or "")..(c.clear and "" or (c.transplant and " 移植" or " 移樹")..c.used.tree.." 搬物"..c.used.item) end
  end
  local reasons={}
  for k,v in pairs(c.reasons) do reasons[#reasons+1]=k..v end
@@ -1870,7 +2209,12 @@ local function start(mode,scope)
  if c.transplant then
   local ok,set=pcall(function() return c.map.Terrain.SetTerrain end)
   c.set35=ok and (type(set)=="function" or type(set)=="userdata")
+  c.yard38={list={},by={},pool={},idx=1,removed=0,skipped=0}
+  c.clean38=0 c.refund38=0
+  local can,inspect=pcall(function() return c.map.Terrain.CheckTerrain or c.map.Terrain.GetTerrainDataUnit end)
+  c.pave38={doors={},q={},enabled=c.set35 and can and inspect~=nil,tiles=0,road=0,linked=0,reserved=0}
   if c.build and M.survey35 and M.survey35.map==map and M.survey35.n==n then c.permit35=M.survey35.water c.allowed36=M.survey35.enemies
+   c.permit38=M.survey35.brush
    c.sitesPermit37=M.survey35.sites c.waterPermit37=M.survey35.alt c.cutPermit37=M.survey35.cuts
   end
  end
@@ -1901,7 +2245,7 @@ end
 function M:Smart22(op,scope)
  if op=="status" then return self.active and summary(self.active) or self.last or "尚未驗收。" end
  if op=="stop" then self.survey35=nil end
- if op=="stop" and self.active and (self.active.wait30 or self.active.verify35 or self.active.pending37) then
+ if op=="stop" and self.active and (self.active.wait30 or self.active.verify35 or self.active.pending37 or (self.active.yard38 and (self.active.yard38.wait or self.active.pave38.wait))) then
   self.pending27=nil
   return finish("已停，最後一項未核實。勿存檔，重讀備份。")
  end
@@ -1948,7 +2292,7 @@ function M:Smart22(op,scope)
 end
 local function step(c)
  if c.deep29 and not c.wait30 then target30(c,nil,"檢查地圖") end
- if (c.wait30 or c.verify35 or c.pending37) and (c.map~=X.World.Instance.map or not home(c.map) or not c.map.NoFog or c.n~=num(X.GridMgr.Inst.Size) or c.n*c.n~=num(X.GridMgr.Inst.GridCount)) then
+ if (c.wait30 or c.verify35 or c.pending37 or (c.yard38 and (c.yard38.wait or c.pave38.wait))) and (c.map~=X.World.Instance.map or not home(c.map) or not c.map.NoFog or c.n~=num(X.GridMgr.Inst.Size) or c.n*c.n~=num(X.GridMgr.Inst.GridCount)) then
   error("map changed during verification")
  end
  if c.map~=X.World.Instance.map or not home(c.map) then return finish("地圖或無極已變動，已停止。") end
@@ -2026,10 +2370,10 @@ local function step(c)
   if coroutine.status(c.co)~="dead" then return end
   c.scanned=true c.co=nil
   if not c.build then
-   if c.transplant then M.survey35={map=c.map,n=c.n,water=c.water35,enemies=c.approve36,sites=c.sites37,alt=c.altWater37,cuts=c.altCut37} end
+   if c.transplant then M.survey35={brush=c.yard38.by,map=c.map,n=c.n,water=c.water35,enemies=c.approve36,sites=c.sites37,alt=c.altWater37,cuts=c.altCut37} end
    return finish("驗收完成，未動工。")
   end
-  if #c.work==0 then return finish(c.clear and "無可清區，未動工。" or "沒有待建區，未動工。") end
+  if #c.work==0 and not (c.transplant and (#c.yard38.list>0 or #c.pave38.q>0)) then return finish(c.clear and "無可清區，未動工。" or "沒有待建區，未動工。") end
   -- Preserve survey reservations. Drain fixed jobs and all their retries before wonders.
   if c.scope=="all" and not c.clear then
    local fixed={}
@@ -2049,6 +2393,21 @@ local function step(c)
   return
  end
  if not c.map.NoFog then return finish("未能確認揭霧，已停止。") end
+ if c.transplant then
+  if sweepStep38(c) then return end
+  if c.roadCo38 then
+   local ok,err=coroutine.resume(c.roadCo38)
+   if not ok then error(err) end
+   if coroutine.status(c.roadCo38)=="dead" then c.roadCo38=nil end
+   return
+  end
+  if paveStep38(c) then return end
+  if not c.work[c.index] and c.later37 and not c.connected38 then
+   c.connected38=true
+   c.roadCo38=coroutine.create(function() roads38(c) end)
+   return
+  end
+ end
  if c.delay and c.delay>0 then c.delay=c.delay-1 return end
  if not c.work[c.index] and c.later37 then
   c.work=c.later37 c.later37=nil c.index=1
