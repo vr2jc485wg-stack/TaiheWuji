@@ -828,6 +828,74 @@ local function outcome43a(label,n)
  end
  return label.." "..s.text.."。工作資料未核實。勿重召或覆蓋原檔，請查外門狀態。"
 end
+-- Work bans are independent of the roster, rank, current task and preferences.
+local jobs45={"Cooking","Hunting","Build","Plant","Mine","Cutoff","Smithing","Sew","Handwork","Carry","Clean"}
+local function bans45(n)
+ local p=n.PropertyMgr
+ local mood=read43a(function()return p:HasModifier("NegativeTime")end)
+ local b={}
+ for i,k in ipairs(jobs45) do
+  b[i]=read43a(function()
+   local kind=X.g_emBehaviourWorkKind[k]
+   if kind~=nil then return p:IsJobBan(kind) end
+  end)
+ end
+ -- Carry and Clean share the labour column. Count only fully known columns.
+ local count,unknown=0,0
+ for i=1,10 do
+  local v=b[i]
+  if i==10 and v~=b[11] then v=nil end
+  if v==true then count=count+1 elseif v~=false then unknown=unknown+1 end
+ end
+ local label=mood==true and "怠+" or mood==false and "怠-" or "怠?"
+ local summary=label.." 禁"..count.."/10"..(unknown>0 and " 未定"..unknown or "")
+ return mood,summary,count,unknown
+end
+function M:Work45(i)
+ local map=X.World.Instance.map
+ if not map or (GameMain.IsLoading and GameMain:IsLoading()) then return "請先完成讀檔。" end
+ if i==0 then
+  local rows={"怠工／受禁欄數（膳夫至苦力）"}
+  for _,r in ipairs(roster) do
+   local n,why=locate43a(map,r[1])
+   local msg=why
+   if n then
+    local _,summary=bans45(n)
+    msg=(inspect43a(n).ready and "工 " or "查職別 ")..summary
+   end
+   rows[#rows+1]=r[3].." "..msg
+  end
+  rows[#rows+1]="只處理工 怠+。? 為未讀。"
+  return table.concat(rows,"\n")
+ end
+ local r=roster[i]
+ if not r or self.batch21 or not X.SchoolMgr.Instance.Created then return "未符合條件，未改動。" end
+ local row=entry43(r[1])
+ if not row or (row.name~=r[2] and row.name~=r[3]) or row.race~="Human" then return "身份不符，未改動。" end
+ local tag=self.summoned43[row.k]
+ if tag~="outer" and tag~="checked43a" and tag~="pending" and tag~="attempt43a" then return "缺少接應紀錄，未改動。" end
+ local n,why=locate43a(map,row.id)
+ if not n then return why.."，未改動。" end
+ local status=inspect43a(n)
+ if not status.ready or status.inner~=false or status.visitor~=false or not n.IsValid or n.IsDeath
+  or not n.AtG or n.map~=map or raceName(n)~="Human" or not n.PropertyMgr or not n.PropertyMgr.Practice
+  or n.PropertyMgr.Practice.Gong~=nil then return "未核實本門外門身份，未改動。"..status.text end
+ local mood,summary=bans45(n)
+ if mood~=true then return r[3].." "..summary.."，未確認有怠工，未改動。請查看人物狀態及特性。" end
+ local oid=n.ID
+ local ok,result=pcall(function()
+  n:RemoveModifier("NegativeTime")
+  local same=locate43a(map,row.id)
+  assert(same and same.ID==oid and same.IsValid and same.AtG and same.map==map and inspect43a(same).ready)
+  local after,desc,count,unknown=bans45(same)
+  assert(after==false)
+  local hint=count>0 and "尚有工作受限，請查其他狀態與特性。" or unknown>0 and "部分欄位未核實，請重開工作表。" or "請重開工作表核對。"
+  return r[3].." 已解除本次怠工。"..desc.."。"..hint.."情緒低時可能再發。"
+ end)
+ if not ok then return r[3].." 解除結果未核實，勿重按或存檔，請重讀副本。" end
+ return result
+end
+
 function M:Worker43a(i)
  local map=X.World.Instance.map
  if not map or (GameMain.IsLoading and GameMain:IsLoading()) then return "請先完成讀檔。" end
@@ -962,12 +1030,22 @@ function M:Talismans43(kind,qty)
  if not spell or spell.Name~=id or not shell or not spell.Effects or spell.Effects.Count<1 then
   return "未找到完整的"..spec[2].."定義，未發放。"
  end
- local batch,used={},{}
- local stage="準備"
+ local batch,used,prior={},{},{}
+ local stage="F00 核對原有符咒"
  local uncertain=false
- local function verify(u,row)
-  assert(u and u==row.t and u.IsValid and u.ID==row.id and u.map==map and u.def==shell and u.Count==1)
-  assert(u.m_spell==id and math.abs(u.Quality-1)<0.0001 and u.Rate==12)
+ local current=0
+ local function verify(row)
+  stage="F08 核對落點"
+  local u=map.Things:GetItemAtGrid(row.key)
+  assert(u and u.ID==row.id and u.IsValid and u.AtG and u.Key==row.key and u.map==map)
+  assert(u.def.Name=="Item_Spell" and u.Count==1)
+  stage="F09 核對符種"
+  assert(u.m_spell==id)
+  stage="F10 核對十二階"
+  assert(u.Rate==12)
+  stage="F11 核對品質"
+  assert(math.abs(u.Quality-1)<0.0001)
+  stage="F12 核對符效"
   local effects=assert(u.EquptData)
   for j=0,spell.Effects.Count-1 do
    local found=false
@@ -978,54 +1056,63 @@ function M:Talismans43(kind,qty)
   end
  end
  local ok=pcall(function()
+  local existing=mgr:GetThingList(X.g_emThingType.Item,"Item_Spell")
+  assert(existing and existing.Count>=0)
+  for j=0,existing.Count-1 do prior[assert(existing[j].ID)]=true end
   for i,cell in ipairs(cells) do
-   stage="第"..i.."張，建立成符"
+   current=i
+   stage="F01 預留空地"
    assert(clear(cell.k))
-   local first=mgr.mid+0
-   assert(first>0)
-   local old=mgr:FindThingByID(first)
-   local nextOld=mgr:FindThingByID(first+1)
+   stage="F02 生成呼叫"
    uncertain=true
-   local t=factory:RandomSpellItem("Item_SpellPaper",id,1.0,-1,0,false,0)
-   assert(t and t.IsValid and t.map==map and t.def==shell and t.Count==1 and not t.AtG)
-   assert((t.ID==first and not old) or (t.ID==first+1 and not nextOld))
-   assert(not used[t.ID])
-   used[t.ID]=true
-   local row={id=t.ID,t=t,key=cell.k}
+   local t=factory:RandomSpellItem("Item_SpellPaper",id,1.0,-1,-1,false,12)
+   stage="F03 未回傳物品"
+   assert(t)
+   stage="F04 新物品編號"
+   local uid=t.ID
+   assert(type(uid)=="number" and uid>0 and not prior[uid] and not used[uid])
+   stage="F05a 符咒物品類型"
+   assert(t.def.Name=="Item_Spell")
+   stage="F05b 新物品數量"
+   assert(t.Count==1)
+   stage="F05c 物品已在地圖或未讀"
+   assert(t.AtG==false)
+   stage="F05d 地圖不符"
+   local bound=t.map
+   assert(not bound or bound==map)
+   local row={id=uid,t=t,key=cell.k}
    batch[i]=row
+   used[uid]=true
    uncertain=false
-   stage="第"..i.."張，核對品階及符效"
-   assert(t.m_spell==id)
-   t.Rate=12
-   verify(t,row)
+   stage="F06 設定品階"
+   if t.Rate~=12 then t.Rate=12 end
+   stage="F07 放置成符"
+   assert(clear(cell.k))
+   t:SetPostion(cell.k,false,true,true,true)
+   verify(row)
   end
-  for i,row in ipairs(batch) do
-   stage="第"..i.."張，放置成品"
-   assert(clear(row.key))
-   row.t:SetPostion(row.key,false,true,true,true)
-  end
-  for i,row in ipairs(batch) do
-   stage="第"..i.."張，核對落點"
-   local placed=map.Things:GetItemAtGrid(row.key)
-   verify(placed,row)
-   assert(placed.AtG and placed.Key==row.key)
-  end
+  for i,row in ipairs(batch) do current=i verify(row) end
  end)
  if ok then return "已核對"..label.." ×"..#batch.."，品質100%。首張落點 "..cells[1].xy.."，請在無極附近拾取。" end
- -- Never clear a cell or remove an item by type. Only remove exact new instances.
+ if current==0 then return label.."「"..stage.."」失敗，未發放。" end
+ stage="第"..current.."張 "..stage
+ -- Never clear a cell, an existing ID, or an unverified return value.
  local removed=0
  for i=#batch,1,-1 do
   local row=batch[i]
   local gone=pcall(function()
    local fresh=mgr:FindThingByID(row.id)
-   assert(fresh and fresh==row.t and fresh.ID==row.id and fresh.map==map and fresh.def==shell and fresh.Count==1)
-   assert(not fresh.AtG or (fresh.Key==row.key and map.Things:GetItemAtGrid(row.key)==fresh))
+   assert(fresh and fresh==row.t and fresh.ID==row.id and not prior[row.id] and fresh.IsValid)
+   assert((not fresh.map or fresh.map==map) and fresh.def.Name=="Item_Spell" and fresh.Count==1)
+   assert(fresh.AtG==false or (fresh.AtG and fresh.Key==row.key and map.Things:GetItemAtGrid(row.key)==fresh))
    mgr:RemoveThing(fresh,true,false)
    assert(not mgr:FindThingByID(row.id))
+   local at=map.Things:GetItemAtGrid(row.key)
+   assert(not at or at.ID~=row.id)
   end)
   if gone then removed=removed+1 end
  end
  if removed==#batch and not uncertain then return label.."「"..stage.."」未通過，已撤回 "..removed.." 張，本次領取 0 張。" end
- return label.."「"..stage.."」未核實，已撤回 "..removed.." 張。勿重按或存檔，請重讀副本。"
+ return label.."「"..stage.."」未核實。只確認撤回 "..removed.." 張，可能有殘留。勿重按或存檔，請重讀副本。"
 end
 end
