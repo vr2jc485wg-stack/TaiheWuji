@@ -1895,7 +1895,7 @@ end
 local ok,v=pcall(work)
 local result19=ok and v or (started and "操作未核實，請重讀備份，勿再次操作。" or "讀取介面不支援或位置不符，未改動。")
 if not pcall(function() me:ShowMsgBox(result19,"37–41 靈植中心") end) then me:TriggerStory("TWJ19_NoResult") end
-end</OKResult></li><li><Display>太和陰陽護丹大陣</Display><OKResult>me:TriggerStory("TWJ_GoldGuard")</OKResult></li><li><Display>取消</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Check" Parent="BaseFillingStory"><DisplayName>房間風水</DisplayName><Desc>按宮圖查各院第一件室內建築所屬的房間。無讀數時請用觀星台複核。43 號為室外劍陣。</Desc><Kind>None</Kind><Selections><li><Display>01–07 院</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+end</OKResult></li><li><Display>太和陰陽護丹大陣</Display><OKResult>me:TriggerStory("TWJ_GoldGuard")</OKResult></li><li><Display>已有神石放置</Display><OKResult>me:TriggerStory("TWJ_Stone48")</OKResult></li><li><Display>取消</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Check" Parent="BaseFillingStory"><DisplayName>房間風水</DisplayName><Desc>按宮圖查各院第一件室內建築所屬的房間。無讀數時請用觀星台複核。43 號為室外劍陣。</Desc><Kind>None</Kind><Selections><li><Display>01–07 院</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local started=false
 local function work()
  local X=CS.XiaWorld
@@ -3322,4 +3322,102 @@ if not ok then msg="未能完成核對。如已確認修改，請重讀測試副
 if not pcall(function() me:ShowMsgBox(msg,"建築修復與解鎖") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li></Selections></Story><Story Name="TWJ_Level42" Parent="BaseFillingStory"><DisplayName>提升門派解鎖等級</DisplayName><Desc>只在等級不足時使用。每次加10門派解鎖積分，至本機建造需求或本次累加5000為止。可能提前開放其他內容，存檔後不可撤回。</Desc><Kind>None</Kind><Selections><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Service42");</OKResult></li><li><Display>確認增加解鎖積分</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Service42("level") end)
 if not ok then msg="未能完成核對。如已確認修改，請重讀測試副本。" end
-if not pcall(function() me:ShowMsgBox(msg,"建築修復與解鎖") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li></Selections></Story></List></Stories>
+if not pcall(function() me:ShowMsgBox(msg,"建築修復與解鎖") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li></Selections></Story>
+<Story Name="TWJ_Stone48_300" Parent="BaseFillingStory"><DisplayName>神石放置 · 初凝</DisplayName><Desc>①選定後點空置物台，再按「神石上台」。若沒有按鈕，讓無極只鄰接一座空台，按②預覽，再重開此頁按③。只搬現有神石。</Desc><Kind>None</Kind><Selections><li><Display>選定神石，再點空台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(300,"choose") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>預覽無極旁空台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(300,"near") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>確認放到預覽台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(300,"confirm") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>查神石放置狀態</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(300,"status") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>取消選台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(300,"cancel") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>關閉</Display><OKResult>do end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Stone48_3000" Parent="BaseFillingStory"><DisplayName>神石放置 · 匯流</DisplayName><Desc>①選定後點空置物台，再按「神石上台」。若沒有按鈕，讓無極只鄰接一座空台，按②預覽，再重開此頁按③。只搬現有神石。</Desc><Kind>None</Kind><Selections><li><Display>選定神石，再點空台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(3000,"choose") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>預覽無極旁空台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(3000,"near") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>確認放到預覽台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(3000,"confirm") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>查神石放置狀態</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(3000,"status") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>取消選台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(3000,"cancel") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>關閉</Display><OKResult>do end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Stone48_15000" Parent="BaseFillingStory"><DisplayName>神石放置 · 凝丹</DisplayName><Desc>①選定後點空置物台，再按「神石上台」。若沒有按鈕，讓無極只鄰接一座空台，按②預覽，再重開此頁按③。只搬現有神石。</Desc><Kind>None</Kind><Selections><li><Display>選定神石，再點空台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(15000,"choose") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>預覽無極旁空台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(15000,"near") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>確認放到預覽台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(15000,"confirm") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>查神石放置狀態</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(15000,"status") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>取消選台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(15000,"cancel") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>關閉</Display><OKResult>do end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Stone48_60000" Parent="BaseFillingStory"><DisplayName>神石放置 · 極境</DisplayName><Desc>①選定後點空置物台，再按「神石上台」。若沒有按鈕，讓無極只鄰接一座空台，按②預覽，再重開此頁按③。只搬現有神石。</Desc><Kind>None</Kind><Selections><li><Display>選定神石，再點空台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(60000,"choose") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>預覽無極旁空台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(60000,"near") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>確認放到預覽台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(60000,"confirm") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>查神石放置狀態</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(60000,"status") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>取消選台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(60000,"cancel") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>關閉</Display><OKResult>do end</OKResult></li></Selections></Story>
+
+<Story Name="TWJ_Stone48" Parent="BaseFillingStory"><DisplayName>已有神石放置</DisplayName><Desc>使用現有地面神石，不會領取新石。同款多粒請直接選神石操作。</Desc><Kind>None</Kind><Selections><li><Display>初凝 · 300</Display><OKResult>me:TriggerStory("TWJ_Stone48_300")</OKResult></li><li><Display>匯流 · 3000</Display><OKResult>me:TriggerStory("TWJ_Stone48_3000")</OKResult></li><li><Display>凝丹 · 15000</Display><OKResult>me:TriggerStory("TWJ_Stone48_15000")</OKResult></li><li><Display>極境 · 60000</Display><OKResult>me:TriggerStory("TWJ_Stone48_60000")</OKResult></li><li><Display>查神石放置狀態</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(0,"status") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>取消選台</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Stone48(0,"cancel") end)
+if not ok then msg="無法核對，請查放置狀態，勿重按。" end
+if not pcall(function() me:ShowMsgBox(msg,"神石放置") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li><li><Display>返回聚靈與護丹</Display><OKResult>me:TriggerStory("TWJ_Read")</OKResult></li></Selections></Story>
+</List></Stories>

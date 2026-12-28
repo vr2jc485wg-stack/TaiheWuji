@@ -1,7 +1,7 @@
 {
   "Name": "TaiheWuji",
   "DisplayName": "太和仙宮 · 九劫試煉",
-  "Desc": "0.9.47 十二階神行符及神勤符品質核對測試版。保留外門怠工檢查與解除。請讀取領符前副本，先試 1 張。",
+  "Desc": "0.9.48 神石放置測試版。選地上的神石 → 放置神石 → 選定神石，再點本門空置物台 → 神石上台。請用存檔副本。",
   "Author": "TaiheWuji",
   "UIPackage": "",
   "Dependencies": null

@@ -543,6 +543,7 @@ local function stepBatch()
 end
 
 local function reset()
+ if M.ResetStone48 then M:ResetStone48() end
  _G.TWJ99pick=nil
  M.summoned43={} M.attempt={} M.seen={} M.off=false M.home=false M.tick=0 M.loaded=false M.autoChecked21=false
  M.batch21=nil M.pending21={} M.result21=nil
@@ -1214,5 +1215,234 @@ function M:Talismans43(kind,qty)
  end
  if removed==#batch and not uncertain then return label.."「"..stage.."」未通過，已撤回 "..removed.." 張，本次領取 0 張。" end
  return label.."「"..stage.."」未核實。只確認撤回 "..removed.." 張（"..(problem or "新物品未登記").."），可能有殘留。勿重按或存檔，請重讀副本。"
+end
+end
+
+-- One real stone, one empty player-owned display, one native carry order.
+do
+local label="神石上台"
+local names={ [300]="初凝",[3000]="匯流",[15000]="凝丹",[60000]="極境" }
+local function value(x)
+ local ok,v=pcall(function() return x+0 end)
+ if ok and type(v)=="number" then return v end
+ return tonumber(tostring(x))
+end
+local function count(list)
+ local v=list and value(list.Count)
+ assert(v and v>=0 and v%1==0)
+ return v
+end
+local function pos(k)
+ local p=X.GridMgr.Inst:Key2P(k)
+ return "("..value(p[0])..","..value(p[1])..")"
+end
+local function stoneName(tier) return "Item_TWJ_Stone"..tier end
+local function here(a,map)
+ return a and a.IsValid and a.map==map and a.AtG and a.ID and a.ID>0
+end
+local function source(map,tier)
+ local key=stoneName(tier)
+ local ok,selected=pcall(function()return X.UILogicMode_Select.Instance.CurSelectThing end)
+ if ok and selected and selected.def and selected.def.Name==key then
+  if here(selected,map) then return selected end
+  return nil,"所選神石已不在地面，未派工。"
+ end
+ local all=X.ThingMgr.Instance:GetThingList(X.g_emThingType.Item,key)
+ local one
+ if all then for i=0,count(all)-1 do
+  local a=all[i]
+  if here(a,map) and a.def.Name==key then
+   if one then return nil,"地面有多粒同款，無法確認指定一粒。請直接選神石再試。" end
+   one=a
+  end
+ end end
+ return one,"本圖地面未找到此款神石，請先查上台狀態。"
+end
+local function available(a,map,tier)
+ if not here(a,map) or a.def.Name~=stoneName(tier) then return "神石已移動或不在地面。" end
+ if a.Actable==false or a.InDark then return "神石不可操作，請查禁用狀態。" end
+ if a.LockSelf or (a.Lock and a.Lock.IsLocked) or value(a.FreeCount)~=1 then return "神石已鎖定、被預約或可用數量未核實。" end
+ if (value(a.InWhoseBag) or 1)>0 or (value(a.InWhoseHand) or 1)>0 then return "神石在容器、搬運中或位置未讀。" end
+ local n=value(a.Count)
+ if n~=1 and not (n==nil and value(a.def.MaxStack)==1) then return "神石數量未核實。" end
+ local ground=map.Things:GetItemAtGrid(a.Key)
+ if not ground or ground.ID~=a.ID then return "請先將神石單獨放在地面。" end
+end
+local function shelf(map,b)
+ if not here(b,map) or b.def.Name~="Building_ItemShelf" then return "位置失配" end
+ local at=map.Things:GetThingAtGrid(b.Key,X.g_emThingType.Building)
+ if not at or at.ID~=b.ID then return "位置失配" end
+ if b.IsPlayerThing~=true or b.Camp~=X.Fight.g_emFightCamp.Player then return "非本門" end
+ if b.BuildingState~=X.g_emBuildingState.Working then return "未運作" end
+ if not b.Bag or not b.Bag.m_lisItems or not b.Bag.m_lisGetingList then return "未讀" end
+ if count(b.Bag.m_lisItems)>0 then return "已佔用" end
+ if count(b.Bag.m_lisGetingList)>0 then return "有任務" end
+ if b:CanWork()~=true then return "未運作" end
+end
+local function check(map,b)
+ local ok,why=pcall(shelf,map,b)
+ if not ok then return "未讀" end
+ return why
+end
+local function displays(map)
+ local list=map.Things:FindBuildingForName("Building_ItemShelf")
+ local ready,counts={},{}
+ if list then for i=0,count(list)-1 do
+  local b=list[i]
+  local why=check(map,b)
+  if not why then ready[#ready+1]=b else counts[why]=(counts[why] or 0)+1 end
+ end end
+ local text="空台"..#ready
+ for _,k in ipairs({"非本門","已佔用","有任務","未運作","未讀","位置失配"}) do
+  if counts[k] then text=text.." "..k..counts[k] end
+ end
+ if counts["非本門"] then text=text.."。中立台請先查速建歸屬" end
+ return ready,text
+end
+local function present(b,id)
+ local items=b.Bag.m_lisItems
+ for j=0,count(items)-1 do if items[j].ID==id then return true end end
+ return false
+end
+local ticket=0
+local pick,last
+local function clear()
+ local previous=pick
+ pick=nil
+ if previous then for _,entry in pairs(previous.targets) do
+  pcall(function()entry.b:RemoveBtnData(label)end)
+ end end
+end
+function M:ResetStone48()
+ clear()
+ last=nil
+end
+local function report(map)
+ local _,text=displays(map)
+ local lines={text}
+ if pick and pick.map==map then lines[#lines+1]="待確認："..names[pick.tier]..pos(pick.k) end
+ if last and last.map==map then
+  local b=map.Things:GetThingAtGrid(last.key,X.g_emThingType.Building)
+  local state="結果未核實，請查看置物台"
+  if b and b.ID==last.bid and b.Bag then
+   if present(b,last.id) then state="已上台"
+   elseif count(b.Bag.m_lisGetingList)>0 then state="台有搬運單，未確認上台" end
+  end
+  lines[#lines+1]="上次："..names[last.tier]..pos(last.key).." "..state
+ end
+ local list=map.Things:FindBuildingForName("Building_ItemShelf")
+ local total=0
+ if list then for i=0,count(list)-1 do
+  local b=list[i]
+  if here(b,map) and b.IsPlayerThing and b.Bag and b.Bag.m_lisItems then
+   local items=b.Bag.m_lisItems
+   for j=0,count(items)-1 do
+    local a=items[j]
+    for tier,name in pairs(names) do
+     if a and a.def.Name==stoneName(tier) then
+      total=total+1
+      if total<=4 then lines[#lines+1]=name.." 已上台 "..pos(b.Key) end
+     end
+    end
+   end
+  end
+ end end
+ lines[#lines+1]="共讀到 "..total.." 粒已上台。"
+ return table.concat(lines,"\n")
+end
+local function confirm(map,tier,b,serial,near)
+ local plan=pick
+ if not plan or plan.map~=map or plan.tier~=tier or plan.serial~=serial or plan.near~=near then return "選擇已失效，未派工。" end
+ local row=b and plan.targets[b.ID]
+ if not row or b.Key~=row.key or not here(row.b,map) or row.b.ID~=b.ID then return "請重新選擇空台，未派工。" end
+ local err=check(map,b)
+ if err then return "置物台"..err.."，未派工。" end
+ local a=map.Things:GetItemAtGrid(plan.k)
+ if not a or a.ID~=plan.id then return "原神石已移動，未派工。" end
+ err=available(a,map,tier)
+ if err then return err.."未派工。" end
+ local where=names[tier].." → "..pos(b.Key)
+ local bag=b.Bag
+ clear()
+ last={map=map,tier=tier,id=a.ID,bid=b.ID,key=b.Key}
+ local ok,result=pcall(function()
+  local accepted=bag:AddBegItem(a,1,"PutCarry")
+  if present(b,last.id) then return where.." 已上台。" end
+  if accepted~=false and count(bag.m_lisGetingList)>0 then
+   return where.." 已派搬運。請讓時間運行，再查是否上台。"
+  end
+ end)
+ if ok and result then return result end
+ return where.." 搬運結果未核實。勿重按，請查神石放置狀態。"
+end
+function M:StoneTap48(b,serial,ctx)
+ local ok,result=pcall(function()
+  if not pick or pick.near or (GameMain.IsLoading and GameMain:IsLoading()) then return "請先選定神石。" end
+  return confirm(X.World.Instance.map,pick.tier,b,serial,false)
+ end)
+ if not ok then result="未能核對，請勿重按，先查放置狀態。" end
+ pcall(function() (ctx or WorldLua or world):ShowMsgBox(result,"神石上台") end)
+ return result
+end
+local function operate(tier,mode)
+ if mode=="cancel" then clear() return "已取消選台。已派出的搬運單不變。" end
+ local map=X.World.Instance.map
+ if not map or (GameMain.IsLoading and GameMain:IsLoading()) then return "請先完成讀檔。" end
+ if mode=="status" then return report(map) end
+ if not names[tier] then return "神石種類未核實。" end
+ if mode=="confirm" then
+  if not pick or not pick.near or pick.tier~=tier or pick.map~=map then return "請先預覽無極旁空台。" end
+  return confirm(map,tier,pick.b,pick.serial,true)
+ end
+ if mode~="choose" and mode~="near" then return "操作無效。" end
+ clear()
+ local a,why=source(map,tier)
+ if not a then return why end
+ why=available(a,map,tier)
+ if why then return why end
+ if last and last.map==map and last.id==a.ID then
+  local old=map.Things:GetThingAtGrid(last.key,X.g_emThingType.Building)
+  if old and old.ID==last.bid and old.Bag and count(old.Bag.m_lisGetingList)>0 then return "上次搬運仍在排隊，請勿重派。" end
+ end
+ local ready,stats=displays(map)
+ if #ready==0 then return stats.."。沒有可用空台，未派工。" end
+ ticket=ticket+1
+ local plan={map=map,tier=tier,id=a.ID,k=a.Key,serial=ticket,near=mode=="near",targets={}}
+ local info=names[tier]..pos(a.Key)
+ if plan.near then
+  local hero=census()[1]
+  if not here(hero,map) then return "請讓無極回到本圖。" end
+  local g=X.GridMgr.Inst
+  local h=g:Key2P(hero.Key)
+  for _,b in ipairs(ready) do
+   local p=g:Key2P(b.Key)
+   if math.max(math.abs(p[0]-h[0]),math.abs(p[1]-h[1]))==1 then
+    if plan.b then return "無極身邊不只一座空台，請移到只鄰接目標台的位置。" end
+    plan.b=b
+   end
+  end
+  if not plan.b then return "請讓無極站在目標空台旁一格。"..stats end
+  plan.targets[plan.b.ID]={b=plan.b,key=plan.b.Key}
+  pick=plan
+  return info.." → 空台"..pos(plan.b.Key).."。尚未派工。核對後重開本頁按③確認。"
+ end
+ pick=plan
+ local n=0
+ for _,b in ipairs(ready) do
+  local ok=pcall(function()
+   b:RemoveBtnData(label)
+   local code="GameMain:GetMod('TWJ_Founders',true):StoneTap48(bind,"..ticket..",world)"
+   local added=b:AddBtnData(label,"res/Sprs/ui/icon_fangzhiwupin01",code,"把"..info.."搬到此台。",nil)
+   assert(added~=false)
+  end)
+  if ok then plan.targets[b.ID]={b=b,key=b.Key} n=n+1 end
+ end
+ if n==0 then clear() return stats.."。置物台按鈕未能加入，請用②預覽。" end
+ return info.." 已選定，尚未派工。點目標空台 → 神石上台。看不到按鈕可用②預覽。"
+end
+function M:Stone48(tier,mode)
+ local ok,msg=pcall(operate,tier,mode)
+ if ok then return msg end
+ return "介面未讀到，請查神石放置狀態。若已確認，勿重按。"
 end
 end
