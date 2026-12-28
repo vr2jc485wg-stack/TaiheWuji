@@ -1034,17 +1034,57 @@ function M:Talismans43(kind,qty)
  local stage="F00 核對原有符咒"
  local uncertain=false
  local current=0
+ -- Native numeric wrappers may compare unequal to Lua numbers.
+ -- No rounding, guessed counts or writes to stack data.
+ local function number46(v)
+  local k=type(v)
+  if k=="number" then return v end
+  if k=="userdata" or k=="table" or k=="cdata" then
+   local ok,n=pcall(function()return v+0 end)
+   if ok and type(n)=="number" then return n end
+   local readable,value=pcall(tostring,v)
+   if not readable then return nil end
+   v=value
+  elseif k~="string" then return nil end
+  if v:match("^%s*[%+%-]?%d+%.?%d*%s*$") then return tonumber(v) end
+ end
+ local function read46(obj,key)
+  local ok,raw=pcall(function()return obj[key]end)
+  if not ok then return nil,"讀取失敗" end
+  if raw==nil then return nil,"空" end
+  local value=number46(raw)
+  local kind=type(raw)
+  local tag=kind=="number" and "" or kind=="string" and "字" or "物"
+  if value==nil then return nil,"非數值" end
+  return value,tag..tostring(value):sub(1,12)
+ end
+ local function single46(u)
+  local cap=read46(u.def,"MaxStack")
+  if cap==nil then cap=read46(shell,"MaxStack") end
+  return cap==1
+ end
+ local function confirmed46(u,n)
+  if n~=nil then return n==1 end
+  -- Only when Count is unavailable: one free unit in a single-slot item.
+  return single46(u) and read46(u,"FreeCount")==1
+ end
  local function verify(row)
   stage="F08 核對落點"
   local u=map.Things:GetItemAtGrid(row.key)
   assert(u and u.ID==row.id and u.IsValid and u.AtG and u.Key==row.key and u.map==map)
-  assert(u.def.Name=="Item_Spell" and u.Count==1)
+  assert(u.def.Name=="Item_Spell")
+  local n,note=read46(u,"Count")
+  local _,free=read46(u,"FreeCount")
+  stage="F08b 數量 前"..row.before.." 後"..note.." 可用"..free
+  assert(confirmed46(u,n))
   stage="F09 核對符種"
   assert(u.m_spell==id)
-  stage="F10 核對十二階"
-  assert(u.Rate==12)
-  stage="F11 核對品質"
-  assert(math.abs(u.Quality-1)<0.0001)
+  local rate,rtext=read46(u,"Rate")
+  stage="F10 品階 "..rtext
+  assert(rate==12)
+  local quality,qtext=read46(u,"Quality")
+  stage="F11 品質 "..qtext
+  assert(quality and math.abs(quality-1)<0.0001)
   stage="F12 核對符效"
   local effects=assert(u.EquptData)
   for j=0,spell.Effects.Count-1 do
@@ -1073,8 +1113,6 @@ function M:Talismans43(kind,qty)
    assert(type(uid)=="number" and uid>0 and not prior[uid] and not used[uid])
    stage="F05a 符咒物品類型"
    assert(t.def.Name=="Item_Spell")
-   stage="F05b 新物品數量"
-   assert(t.Count==1)
    stage="F05c 物品已在地圖或未讀"
    assert(t.AtG==false)
    stage="F05d 地圖不符"
@@ -1084,8 +1122,14 @@ function M:Talismans43(kind,qty)
    batch[i]=row
    used[uid]=true
    uncertain=false
+   local n,note=read46(t,"Count")
+   row.before=note
+   stage="F05b 落地前數量 "..note
+   -- Allow native initialization to finish on placement. A read of
+   -- zero is never accepted as proof of a delivered item.
+   assert(n==1 or n==nil or n==0)
    stage="F06 設定品階"
-   if t.Rate~=12 then t.Rate=12 end
+   if read46(t,"Rate")~=12 then t.Rate=12 end
    stage="F07 放置成符"
    assert(clear(cell.k))
    t:SetPostion(cell.k,false,true,true,true)
@@ -1103,7 +1147,9 @@ function M:Talismans43(kind,qty)
   local gone=pcall(function()
    local fresh=mgr:FindThingByID(row.id)
    assert(fresh and fresh==row.t and fresh.ID==row.id and not prior[row.id] and fresh.IsValid)
-   assert((not fresh.map or fresh.map==map) and fresh.def.Name=="Item_Spell" and fresh.Count==1)
+   assert((not fresh.map or fresh.map==map) and fresh.def.Name=="Item_Spell")
+   local n=read46(fresh,"Count")
+   assert(n==1 or ((n==0 or n==nil) and single46(fresh)))
    assert(fresh.AtG==false or (fresh.AtG and fresh.Key==row.key and map.Things:GetItemAtGrid(row.key)==fresh))
    mgr:RemoveThing(fresh,true,false)
    assert(not mgr:FindThingByID(row.id))
