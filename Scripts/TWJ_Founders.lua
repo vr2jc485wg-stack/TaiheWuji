@@ -897,6 +897,135 @@ function M:Work45(i)
  return result
 end
 
+-- Existing characters only. No new-game, load or tick hooks. Keep the original
+-- pair independent of the six summon tokens and never match a display name.
+do
+local pair={6,9}
+local function resolve49(map,idx)
+ if idx>2 then
+  local r=roster[idx-2]
+  local row=entry43(r[1])
+  if not row or (row.name~=r[2] and row.name~=r[3]) or row.race~="Human" then return nil,"身份不符" end
+  local mark=M.summoned43[row.k]
+  if mark~="outer" and mark~="pending" and mark~="checked43a" and mark~="attempt43a" then return nil,"無接應紀錄" end
+  local n,why=locate43a(map,row.id)
+  return n,why,mark,row.k
+ end
+ local slot=pair[idx]
+ local v=ids[slot]
+ if M.pending21[tostring(slot)] then return nil,"接應待核" end
+ local function one(list)
+  local target
+  for k=0,list.Count-1 do
+   local n=list[k]
+   if n and (rid(n)==v[2] or (n.PropertyMgr and hasStory(n,v[1]) and hasStory(n,v[5]))) then
+    if target then return nil,"身份重複" end
+    target=n
+   end
+  end
+  return target,"不在名冊"
+ end
+ local n,why=one(map.Things:GetPlayerActiveNpcs())
+ if not n then return nil,why end
+ local other,reason=one(X.ThingMgr.Instance.NpcList)
+ if not other then return nil,reason end
+ if not n.ID or n.ID~=other.ID or match(n)~=slot or match(other)~=slot then return nil,"名冊不符" end
+ for _,a in ipairs({n,other}) do
+  local token=rid(a)
+  if token~=v[2] and not ((token==nil or token==0) and M.seen[tostring(slot)]==true) then return nil,"編號不符" end
+ end
+ return n
+end
+local function examine49(map,idx)
+ local n,why,mark,key=resolve49(map,idx)
+ if not n then return nil,why end
+ if X.World.Instance.map~=map or not n.ID or not n.IsValid or n.IsDeath~=false or not n.AtG or n.map~=map
+  or not n.IsPlayerThing or n.Camp~=X.Fight.g_emFightCamp.Player or raceName(n)~="Human" then return nil,"未核實在場身份" end
+ local s=inspect43a(n)
+ if s.inner or isrank43a(n,"Disciple") then return nil,"已入內門" end
+ if s.visitor then return nil,"訪客" end
+ if s.inner~=false or s.visitor~=false or not n.PropertyMgr or not n.PropertyMgr.Practice then return nil,"身份未明" end
+ if n.PropertyMgr.Practice.Gong~=nil then return nil,"已有功法" end
+ if not (s.worker or isrank43a(n,"Normal") or isrank43a(n,"Joiner")) or s.outer==nil or s.count==nil or s.count<0 or s.busy==nil then
+  return nil,"資料未明 "..s.text
+ end
+ local mood,desc=bans45(n)
+ local row={n=n,s=s,mood=mood,desc=desc,key=key,id=n.ID}
+ row.lock="work49_"..idx.."_"..tostring(n.ID)
+ if M.attempt[row.lock]=="pending" then row.stop="上次待核，請重讀"
+ elseif s.busy then row.stop="已有任務"
+ elseif not s.ready then
+  if M.attempt[row.lock] or (key and mark~="outer" and mark~="pending") then row.stop="已嘗試補登"
+  elseif s.worker and s.count>0 then row.stop="保留已有設定"
+  else row.plan="可補登外門" end
+ elseif mood==true then row.plan="可解除怠工"
+ elseif mood==false then row.stop="已登記，無怠工"
+ else row.stop="已登記，怠工未明" end
+ return row
+end
+local function write49(map,idx,row)
+ local lock=row.lock
+ local previous=M.attempt[lock]
+ local register=not row.s.ready
+ local function verify()
+  local a=assert(examine49(map,idx))
+  assert(a.id==row.id and a.s.ready and a.key==row.key)
+  return a
+ end
+ M.attempt[lock]="pending"
+ if register then
+  if row.key then M.summoned43[row.key]="attempt43a" end
+  row.n:ChangeRank(X.g_emNpcRank.Worker,true,false,not row.s.worker)
+  row=verify()
+  if row.key then M.summoned43[row.key]="checked43a" end
+ end
+ local result=register and "已補登" or ""
+ if row.mood==true and row.s.busy==false then
+  row.n:RemoveModifier("NegativeTime")
+  row=verify()
+  assert(row.mood==false)
+  result=result..(register and "、" or "").."已解除怠工"
+ elseif row.mood==true then result=result.."，有任務，保留怠工"
+ elseif row.mood==nil then result=result.."，怠工未明" end
+ M.attempt[lock]=register and true or previous
+ return result
+end
+function M:BatchWork49(mode)
+ local map=X.World.Instance.map
+ if not map or (GameMain.IsLoading and GameMain:IsLoading()) then return "請先完成讀檔。" end
+ if mode~=0 and mode~=2 and mode~=8 then return "範圍未確認，未改動。" end
+ if self.batch21 or not X.SchoolMgr.Instance.Created then return "請先建立門派並等接應結束。" end
+ if mode~=0 then
+  for k,v in pairs(self.attempt) do
+   if type(k)=="string" and k:match("^work49_") and v=="pending" then
+    return "上次待核，已停止。勿存檔，請重讀操作前副本。"
+   end
+  end
+ end
+ local lines={}
+ local total=mode==8 and 8 or 2
+ for idx=1,total do
+  local label=idx<=2 and ids[pair[idx]][3] or roster[idx-2][3]
+  local ok,row,why=pcall(examine49,map,idx)
+  local msg
+  if not ok then msg="資料不可讀，跳過"
+  elseif not row then msg=why.."，跳過"
+  elseif mode==0 then msg=row.s.text.."\n"..row.desc.." "..(row.stop or row.plan)
+  elseif row.stop then msg=row.stop
+  else
+   local done,result=pcall(write49,map,idx,row)
+   if not done then
+    return label.." 修改未核實，已停止。\n勿重按或存檔，請重讀操作前副本。\n"..table.concat(lines,"\n")
+   end
+   msg=result
+  end
+  lines[#lines+1]=label.." "..msg
+ end
+ lines[#lines+1]=mode==0 and "只讀。任-表示當下沒有任務。" or "請在工作時段重開外門工作表核對。"
+ return table.concat(lines,"\n")
+end
+end
+
 function M:Worker43a(i)
  local map=X.World.Instance.map
  if not map or (GameMain.IsLoading and GameMain:IsLoading()) then return "請先完成讀檔。" end
