@@ -197,7 +197,7 @@ local ok,done=pcall(function() local r=me:DropAwardItem("Item_SkyStoneBlock",300
 if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Q9") end
 end</OKResult></li><li><Display>返回選物</Display><OKResult>me:TriggerStory("TWJ_C1");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story>
 
-<Story Name="TWJ_C2" Parent="BaseFillingStory"><DisplayName>木料</DisplayName><Desc>選擇物品。</Desc><Kind>None</Kind><Selections><li><Display>木料</Display><OKResult>me:TriggerStory("TWJ_Q10");</OKResult></li><li><Display>金丝木料</Display><OKResult>me:TriggerStory("TWJ_Q11");</OKResult></li><li><Display>灵木料</Display><OKResult>me:TriggerStory("TWJ_Q12");</OKResult></li><li><Display>梧桐木料</Display><OKResult>me:TriggerStory("TWJ_Q13");</OKResult></li><li><Display>返回類別</Display><OKResult>me:TriggerStory("TWJ_G0");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story>
+<Story Name="TWJ_C2" Parent="BaseFillingStory"><DisplayName>木料</DisplayName><Desc>上方四項是建築用木料。原木、竹竿和角料可在下方選取。</Desc><Kind>None</Kind><Selections><li><Display>木料</Display><OKResult>me:TriggerStory("TWJ_Q10");</OKResult></li><li><Display>金絲木料</Display><OKResult>me:TriggerStory("TWJ_Q11");</OKResult></li><li><Display>靈木料</Display><OKResult>me:TriggerStory("TWJ_Q12");</OKResult></li><li><Display>梧桐木料</Display><OKResult>me:TriggerStory("TWJ_Q13");</OKResult></li><li><Display>原木及竹竿</Display><OKResult>me:TriggerStory("TWJ_Raw42");</OKResult></li><li><Display>木竹角料</Display><OKResult>me:TriggerStory("TWJ_Left42");</OKResult></li><li><Display>返回類別</Display><OKResult>me:TriggerStory("TWJ_G0");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story>
 
 <Story Name="TWJ_Q10" Parent="BaseFillingStory"><DisplayName>木料</DisplayName><Desc>按一次即領取對應數量，可多次相加。請預留庫位。</Desc><Kind>None</Kind><Selections><li><Display>領取 1</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,done=pcall(function() local r=me:DropAwardItem("Item_RoughWoodBlock",1) return r and r.Count and r.Count&gt;0 end)
@@ -4154,4 +4154,184 @@ local ok,done=pcall(function() local r=me:DropAwardItem("Item_TWJ_Stone60000",1)
 if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else local result19="已請求發放一件太和萬靈神石，請查地面與庫存。"
 if not pcall(function() me:ShowMsgBox(result19,"領取神石") end) then me:TriggerStory("TWJ19_NoResult") end end
 end</OKResult></li></Selections></Story>
-</List></Stories>
+<Story Name="TWJ_Wood42Q40" Parent="BaseFillingStory"><DisplayName>原木</DisplayName><Desc>按一次即領取對應數量，可多次相加。請預留庫位。</Desc><Kind>None</Kind><Selections><li><Display>領取 1</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_Wood",1) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q40") end
+end</OKResult></li><li><Display>領取 10</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_Wood",10) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q40") end
+end</OKResult></li><li><Display>領取 100</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_Wood",100) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q40") end
+end</OKResult></li><li><Display>領取 500</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_Wood",500) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q40") end
+end</OKResult></li><li><Display>領取 1000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_Wood",1000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q40") end
+end</OKResult></li><li><Display>領取 3000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_Wood",3000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q40") end
+end</OKResult></li><li><Display>返回選物</Display><OKResult>me:TriggerStory("TWJ_Raw42");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Wood42Q41" Parent="BaseFillingStory"><DisplayName>金絲靈木</DisplayName><Desc>按一次即領取對應數量，可多次相加。請預留庫位。</Desc><Kind>None</Kind><Selections><li><Display>領取 1</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_HardWood",1) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q41") end
+end</OKResult></li><li><Display>領取 10</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_HardWood",10) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q41") end
+end</OKResult></li><li><Display>領取 100</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_HardWood",100) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q41") end
+end</OKResult></li><li><Display>領取 500</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_HardWood",500) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q41") end
+end</OKResult></li><li><Display>領取 1000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_HardWood",1000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q41") end
+end</OKResult></li><li><Display>領取 3000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_HardWood",3000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q41") end
+end</OKResult></li><li><Display>返回選物</Display><OKResult>me:TriggerStory("TWJ_Raw42");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Wood42Q42" Parent="BaseFillingStory"><DisplayName>靈木</DisplayName><Desc>按一次即領取對應數量，可多次相加。請預留庫位。</Desc><Kind>None</Kind><Selections><li><Display>領取 1</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_LingWood",1) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q42") end
+end</OKResult></li><li><Display>領取 10</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_LingWood",10) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q42") end
+end</OKResult></li><li><Display>領取 100</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_LingWood",100) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q42") end
+end</OKResult></li><li><Display>領取 500</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_LingWood",500) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q42") end
+end</OKResult></li><li><Display>領取 1000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_LingWood",1000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q42") end
+end</OKResult></li><li><Display>領取 3000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_LingWood",3000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q42") end
+end</OKResult></li><li><Display>返回選物</Display><OKResult>me:TriggerStory("TWJ_Raw42");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Wood42Q43" Parent="BaseFillingStory"><DisplayName>梧桐神木</DisplayName><Desc>按一次即領取對應數量，可多次相加。請預留庫位。</Desc><Kind>None</Kind><Selections><li><Display>領取 1</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_ParasolWood",1) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q43") end
+end</OKResult></li><li><Display>領取 10</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_ParasolWood",10) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q43") end
+end</OKResult></li><li><Display>領取 100</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_ParasolWood",100) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q43") end
+end</OKResult></li><li><Display>領取 500</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_ParasolWood",500) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q43") end
+end</OKResult></li><li><Display>領取 1000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_ParasolWood",1000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q43") end
+end</OKResult></li><li><Display>領取 3000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_ParasolWood",3000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q43") end
+end</OKResult></li><li><Display>返回選物</Display><OKResult>me:TriggerStory("TWJ_Raw42");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Wood42Q88" Parent="BaseFillingStory"><DisplayName>竹竿</DisplayName><Desc>按一次即領取對應數量，可多次相加。請預留庫位。</Desc><Kind>None</Kind><Selections><li><Display>領取 1</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_Bamboo",1) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q88") end
+end</OKResult></li><li><Display>領取 10</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_Bamboo",10) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q88") end
+end</OKResult></li><li><Display>領取 50</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_Bamboo",50) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q88") end
+end</OKResult></li><li><Display>領取 100</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_Bamboo",100) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q88") end
+end</OKResult></li><li><Display>領取 500</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_Bamboo",500) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q88") end
+end</OKResult></li><li><Display>領取 1000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_Bamboo",1000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q88") end
+end</OKResult></li><li><Display>返回選物</Display><OKResult>me:TriggerStory("TWJ_Raw42");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Wood42Q30" Parent="BaseFillingStory"><DisplayName>木角料</DisplayName><Desc>按一次即領取對應數量，可多次相加。請預留庫位。</Desc><Kind>None</Kind><Selections><li><Display>領取 1</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_WoodLeftover",1) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q30") end
+end</OKResult></li><li><Display>領取 10</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_WoodLeftover",10) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q30") end
+end</OKResult></li><li><Display>領取 100</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_WoodLeftover",100) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q30") end
+end</OKResult></li><li><Display>領取 500</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_WoodLeftover",500) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q30") end
+end</OKResult></li><li><Display>領取 1000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_WoodLeftover",1000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q30") end
+end</OKResult></li><li><Display>領取 3000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_WoodLeftover",3000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q30") end
+end</OKResult></li><li><Display>返回選物</Display><OKResult>me:TriggerStory("TWJ_Left42");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Wood42Q31" Parent="BaseFillingStory"><DisplayName>金絲木角料</DisplayName><Desc>按一次即領取對應數量，可多次相加。請預留庫位。</Desc><Kind>None</Kind><Selections><li><Display>領取 1</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_HardWoodLeftover",1) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q31") end
+end</OKResult></li><li><Display>領取 10</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_HardWoodLeftover",10) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q31") end
+end</OKResult></li><li><Display>領取 100</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_HardWoodLeftover",100) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q31") end
+end</OKResult></li><li><Display>領取 500</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_HardWoodLeftover",500) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q31") end
+end</OKResult></li><li><Display>領取 1000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_HardWoodLeftover",1000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q31") end
+end</OKResult></li><li><Display>領取 3000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_HardWoodLeftover",3000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q31") end
+end</OKResult></li><li><Display>返回選物</Display><OKResult>me:TriggerStory("TWJ_Left42");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Wood42Q32" Parent="BaseFillingStory"><DisplayName>靈木角料</DisplayName><Desc>按一次即領取對應數量，可多次相加。請預留庫位。</Desc><Kind>None</Kind><Selections><li><Display>領取 1</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_LingWoodLeftover",1) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q32") end
+end</OKResult></li><li><Display>領取 10</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_LingWoodLeftover",10) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q32") end
+end</OKResult></li><li><Display>領取 100</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_LingWoodLeftover",100) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q32") end
+end</OKResult></li><li><Display>領取 500</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_LingWoodLeftover",500) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q32") end
+end</OKResult></li><li><Display>領取 1000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_LingWoodLeftover",1000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q32") end
+end</OKResult></li><li><Display>領取 3000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_LingWoodLeftover",3000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q32") end
+end</OKResult></li><li><Display>返回選物</Display><OKResult>me:TriggerStory("TWJ_Left42");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Wood42Q33" Parent="BaseFillingStory"><DisplayName>梧桐木角料</DisplayName><Desc>按一次即領取對應數量，可多次相加。請預留庫位。</Desc><Kind>None</Kind><Selections><li><Display>領取 1</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_ParasolWoodLeftover",1) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q33") end
+end</OKResult></li><li><Display>領取 10</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_ParasolWoodLeftover",10) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q33") end
+end</OKResult></li><li><Display>領取 100</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_ParasolWoodLeftover",100) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q33") end
+end</OKResult></li><li><Display>領取 500</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_ParasolWoodLeftover",500) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q33") end
+end</OKResult></li><li><Display>領取 1000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_ParasolWoodLeftover",1000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q33") end
+end</OKResult></li><li><Display>領取 3000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_ParasolWoodLeftover",3000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q33") end
+end</OKResult></li><li><Display>返回選物</Display><OKResult>me:TriggerStory("TWJ_Left42");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Wood42Q34" Parent="BaseFillingStory"><DisplayName>竹角料</DisplayName><Desc>按一次即領取對應數量，可多次相加。請預留庫位。</Desc><Kind>None</Kind><Selections><li><Display>領取 1</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_BambooLeftover",1) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q34") end
+end</OKResult></li><li><Display>領取 10</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_BambooLeftover",10) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q34") end
+end</OKResult></li><li><Display>領取 100</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_BambooLeftover",100) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q34") end
+end</OKResult></li><li><Display>領取 500</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_BambooLeftover",500) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q34") end
+end</OKResult></li><li><Display>領取 1000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_BambooLeftover",1000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q34") end
+end</OKResult></li><li><Display>領取 3000</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,done=pcall(function() local r=me:DropAwardItem("Item_BambooLeftover",3000) return r and r.Count and r.Count&gt;0 end)
+if not ok or not done then me:TriggerStory("TWJ19_NoDrop") else me:TriggerStory("TWJ_Wood42Q34") end
+end</OKResult></li><li><Display>返回選物</Display><OKResult>me:TriggerStory("TWJ_Left42");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Raw42" Parent="BaseFillingStory"><DisplayName>原木及竹竿</DisplayName><Desc>未加工原材。</Desc><Kind>None</Kind><Selections><li><Display>原木</Display><OKResult>me:TriggerStory("TWJ_Wood42Q40");</OKResult></li><li><Display>金絲靈木</Display><OKResult>me:TriggerStory("TWJ_Wood42Q41");</OKResult></li><li><Display>靈木</Display><OKResult>me:TriggerStory("TWJ_Wood42Q42");</OKResult></li><li><Display>梧桐神木</Display><OKResult>me:TriggerStory("TWJ_Wood42Q43");</OKResult></li><li><Display>竹竿</Display><OKResult>me:TriggerStory("TWJ_Wood42Q88");</OKResult></li><li><Display>返回木料</Display><OKResult>me:TriggerStory("TWJ_C2");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Left42" Parent="BaseFillingStory"><DisplayName>木竹角料</DisplayName><Desc>木材及竹類角料。</Desc><Kind>None</Kind><Selections><li><Display>木角料</Display><OKResult>me:TriggerStory("TWJ_Wood42Q30");</OKResult></li><li><Display>金絲木角料</Display><OKResult>me:TriggerStory("TWJ_Wood42Q31");</OKResult></li><li><Display>靈木角料</Display><OKResult>me:TriggerStory("TWJ_Wood42Q32");</OKResult></li><li><Display>梧桐木角料</Display><OKResult>me:TriggerStory("TWJ_Wood42Q33");</OKResult></li><li><Display>竹角料</Display><OKResult>me:TriggerStory("TWJ_Wood42Q34");</OKResult></li><li><Display>返回木料</Display><OKResult>me:TriggerStory("TWJ_C2");</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story></List></Stories>

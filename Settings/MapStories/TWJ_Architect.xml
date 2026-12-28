@@ -1,10 +1,10 @@
-﻿<Stories><List><Story Name="TWJ_Architect" Parent="BaseFillingStory"><DisplayName>仙宮營造</DisplayName><Desc>0.9.41 先備份。③預覽全宮，⑤查院44和舊頂。④選補建方式。關窗解除暫停，⑤查結果。</Desc><Kind>None</Kind><Selections><li><Display>預覽清場（揭霧，不刪除）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+﻿<Stories><List><Story Name="TWJ_Architect" Parent="BaseFillingStory"><DisplayName>仙宮營造</DisplayName><Desc>0.9.42 先備份。舊檔用⑦檢查歸屬及建築解鎖。③預覽、④補建，解除暫停後⑤查結果。</Desc><Kind>None</Kind><Selections><li><Display>預覽清場（揭霧，不刪除）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("wild27","deep29") end)
 if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>清植物及貨箱…</Display><OKResult>me:TriggerStory("TWJ_Clear34")</OKResult></li><li><Display>預覽全宮（不建造）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("survey23","all") end)
 if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>建造或補建…</Display><OKResult>me:TriggerStory("TWJ_Build34")</OKResult></li><li><Display>查看進度及結果</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Smart22("status","") end)
-if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>更多功能及停止</Display><OKResult>me:TriggerStory("TWJ_More34")</OKResult></li><li><Display>關閉</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Trial" Parent="BaseFillingStory"><DisplayName>確認施工</DisplayName><Desc>在地圖中央直接生成完工建築，不扣材料。原地無撤回，受阻房間整間略過。請先備份。</Desc><Kind>None</Kind><Selections><li><Display>取消</Display><OKResult>do end</OKResult></li><li><Display>確認試建一間</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+if not ok then me:TriggerStory("TWJ19_Error") elseif not pcall(function() me:ShowMsgBox(msg,"智能營造") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>更多功能及停止</Display><OKResult>me:TriggerStory("TWJ_More34")</OKResult></li><li><Display>建築修復與解鎖</Display><OKResult>me:TriggerStory("TWJ_Service42");</OKResult></li><li><Display>關閉</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Trial" Parent="BaseFillingStory"><DisplayName>確認施工</DisplayName><Desc>在地圖中央直接生成完工建築，不扣材料。原地無撤回，受阻房間整間略過。請先備份。</Desc><Kind>None</Kind><Selections><li><Display>取消</Display><OKResult>do end</OKResult></li><li><Display>確認試建一間</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local built,placed,blocked,ready=0,0,{},0
 local function run()
  local X=CS.XiaWorld
@@ -64,7 +64,7 @@ local function run()
     ready=ready+1
     if 15~=0 then
      for _,a in ipairs(out) do
-      local b=assert(mgr:AddBuildingThing(a[1],a[2],map,a[3],a[4]))
+      local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(a[1],a[2],map,a[3],a[4]))
       if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
       assert(b.BuildingState==X.g_emBuildingState.Working and b.def.Name==a[2])
       placed=placed+1
@@ -139,7 +139,7 @@ local function run()
     ready=ready+1
     if 48~=0 then
      for _,a in ipairs(out) do
-      local b=assert(mgr:AddBuildingThing(a[1],a[2],map,a[3],a[4]))
+      local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(a[1],a[2],map,a[3],a[4]))
       if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
       assert(b.BuildingState==X.g_emBuildingState.Working and b.def.Name==a[2])
       placed=placed+1
@@ -154,20 +154,10 @@ end
 local ok,msg=pcall(run)
 local result19=ok and msg or ("施工介面異常，已確認"..placed.."件。若有動工請勿存檔，重讀備份。")
 if not pcall(function() me:ShowMsgBox(result19,"確認建全部可建房間") end) then me:TriggerStory("TWJ19_NoResult") end
-end</OKResult></li></Selections></Story><Story Name="TWJ_Unlock" Parent="BaseFillingStory"><DisplayName>解鎖建築</DisplayName><Desc>要求解鎖建造選單的317項，含奇觀。可能提前解鎖劇情獎勵，存檔後不能從這裡撤回。</Desc><Kind>None</Kind><Selections><li><Display>取消</Display><OKResult>do end</OKResult></li><li><Display>確認解鎖</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
-local n,missing,fail=0,0,0
-local function run()
- for name in string.gmatch("BambooBed BambooLight Barrier Barrier2 BasePracticePlace Bed Bonfire Build_BaiManFang Build_KunLunFang Build_TheBigGate Build_WanYaoMen Building_BaBaoGongDe_Our Building_BambooPavilion Building_BambooScreen1 Building_BambooScreen2 Building_BigCenser Building_BigSwordPillar Building_BigTomb Building_BigTripod Building_BigVase Building_BingFengDiaoSu Building_BookShelf Building_BookShelf_CangJing Building_ChaShu1 Building_ChaShu2 Building_ChangMingDeng Building_CongRong1 Building_CongRong2 Building_DiMuJiDeng Building_DiMuJiQi Building_DiMuKuiShou Building_DiMuMiXue Building_Flag1 Building_Flag2 Building_Flag3 Building_Gu Building_GuMu1 Building_GuMu2 Building_GuMu3 Building_GuMu4 Building_GuMu5 Building_GuMu6 Building_HuangLongDengTai Building_HuoDing Building_ItemShelf Building_JiaShan1 Building_JiaShan2 Building_JianYiFuDiao Building_JuXingShouGu Building_JuXingXiangLu Building_KuLouDeng Building_KuLouHuaPing Building_LianFaTan Building_LianHuaDengTai Building_LingDiShuiChi Building_LingShu1 Building_LingShu2 Building_LingShu3 Building_LingShu4 Building_LingShu5 Building_LingShu6 Building_LingYuFeng_Our Building_LongXingYuanPan Building_LuoTuoCao Building_MagicCushion Building_MoMenJiQi Building_MoMenJiQi1 Building_MoWenHuaPing Building_MoZhuaDiaoSu Building_PenZai1 Building_PenZai2 Building_QiQingQingTongShu_Our Building_QiShaJianZhu Building_QiShaShenBei_Our Building_QiShi1 Building_QiShi2 Building_QiShi3 Building_QiShi4 Building_QiShi5 Building_QiShi6 Building_QingShaDeng Building_QingTongFanQi Building_QingTongLong Building_QingTongShouXiangLu Building_SacrificialTable Building_Screen1 Building_ShaShenMu1 Building_ShaShenMu2 Building_ShaShenMu3 Building_ShaShenMu4 Building_ShaZhang1 Building_ShaZhang2 Building_ShangGuCanJi1 Building_ShangGuCanJi2 Building_ShangGuCanJi3 Building_ShangGuCanJi4 Building_ShangGuCanJi5 Building_ShangGuShouHai1 Building_ShangGuShouHai2 Building_ShangGuShouHai3 Building_ShangGuShouHai4 Building_ShiBei Building_ShiCheJu1 Building_ShiCheJu2 Building_ShiCheJu3 Building_ShuShanJianChi_Our Building_ShuZhuangTai Building_ShuiLianTai Building_ShuiShenHuaShu1 Building_ShuiShenHuaShu2 Building_ShuiShenHuaShu3 Building_ShuiZhongQiShi1 Building_ShuiZhongQiShi2 Building_ShuiZhongQiShi3 Building_ShuiZhongQiShi4 Building_ShuiZhongQiShi5 Building_ShuiZhongQiShi6 Building_SleeveSpace Building_SleeveSpace1 Building_SmallCenser Building_SmallTripod Building_SmallVase Building_Spring2021_1 Building_Spring2021_10 Building_Spring2021_2 Building_Spring2021_3 Building_Spring2021_4 Building_Spring2021_5 Building_Spring2021_6 Building_Spring2021_7 Building_Spring2021_8 Building_Spring2021_9 Building_Statue1 Building_Statue2 Building_Statue3 Building_StoneLion Building_StoneLion2 Building_StoneLion3 Building_StoneMan Building_TaiXuanBingZhu Building_TaoShu1 Building_TaoShu2 Building_TaoShu3 Building_TengLongZhu Building_TianSheQi Building_Tomb Building_Tower Building_Tower2 Building_WanDaoZunFaZuo_Our Building_WanGuXieFaTan_Our Building_WaterWheel Building_WuDangSong1 Building_WuDangSong2 Building_WuDangSong3 Building_WuDangSong4 Building_WuLongXuanJinTa_Our Building_XiaoDanLu1 Building_XiaoDanLu2 Building_XieLongDiaoXiang Building_XiePingFeng Building_XieXiDeng Building_XiongKuiDeng Building_XuanCiTianKeng_Our Building_XuanYinShengQuan_Our Building_YanDiTai Building_YaoHuoPen Building_YaoShouDing Building_YaoZuDiaoXiang Building_YaoZuXingJia Building_YaoZuYiHai_Our Building_YuHeQingLian1 Building_YuHeQingLian2 Building_YuHeQingLian3 Building_YuShu1 Building_YuShu2 Building_YuShu3 Building_YuShu4 Building_YuShu5 Building_YuShu6 Building_Zhong Building_ZhouTianXingDouPan_Our Building_ZiXiaoJuShu CageShelf CalligraphyTable Candlestick Carpet1 Cushion DanStove Door Door_WanYao DoubleBed ExploreBackPlace FengShui FillFertileSoil FillShallowWater FillSoil Firecracker Floor1 Floor10 Floor11 Floor12 Floor13 Floor14 Floor15 Floor16 Floor17 Floor18 Floor19 Floor2 Floor20 Floor21 Floor22 Floor23 Floor24 Floor25 Floor26 Floor27 Floor28 Floor29 Floor3 Floor30 Floor31 Floor32 Floor33 Floor4 Floor5 Floor6 Floor7 Floor8 Floor9 Furnace GoTable GuzhengTable HandWorkTable IncenseTripod Kitchen LSEnemyBodyCarryPlace LSEnemyCarryPlace LSMortalBodyCarryPlace LSMortalCarryPlace LSNeiBodyCarryPlace LSVistorBodyCarryPlace LSVistorCarryPlace LSWaiBodyCarryPlace Lantern Lantern1 Lantern3 Lantern4 Lantern5 Lantern6 Lantern_S1 LingShouShitPlace LsDogHouse LsDog_Carve LsDragon_Carve LsFox_Carve LsPanda_Carve LsPhoenix_Carve LsXuanWu_Carve MaterialWorkPlace MedicineTable MillStone PuppetPlace RedWallDownLeft RedWallDownLeftS RedWallDownLeftTiny RedWallDownLeftTinyS RedWallDrum RedWallGate RedWallHorizontal RedWallHorizontalS RedWallMidRight RedWallMidRightS RedWallMidUp RedWallMidUpS RedWallUpLeft RedWallUpLeftS RedWallUpLeftTiny RedWallUpLeftTinyS RedWallVertical RedWallVerticalHalf RedWallVerticalHalfS RedWallVerticalS RefiningCushion SmallPool SmallTable StoneMaker StoneRoof StoneRoof_SpringFestival StreetLight StreetLight1 StreetLight2 Table TailorTable TextileTable TheGate TicTacToe TrainingDummy TurTleMonu Wall WaterTank WeaponMaker Well WoodRoof WoodRoof_SpringFestival WoodShed WorkPlace WuDangBigGate WuDangDivine WuDangFlag WuDangPuTuan WuDangScreen WuDangXianHeDeng WuDangXiangLu WuDangXuanWuDeng YaoRoof ZhenWuCarve","%S+") do
-  if not CS.XiaWorld.ThingMgr.Instance:GetDef(CS.XiaWorld.g_emThingType.Building,name,false) then missing=missing+1
-  elseif pcall(function() world:UnlockBuilding(name) end) then n=n+1
-  else fail=fail+1 end
- end
- return "解鎖呼叫成功 "..n.."，缺定義 "..missing.."，失敗 "..fail.."。請重開建造欄核對。"
-end
-local ok,msg=pcall(run)
-local result19=ok and msg or "解鎖中斷，請重讀測試檔。"
-if not pcall(function() me:ShowMsgBox(result19,"確認解鎖") end) then me:TriggerStory("TWJ19_NoResult") end
-end</OKResult></li></Selections></Story><Story Name="TWJ_East" Parent="BaseFillingStory"><DisplayName>東南關 · 裂縫</DisplayName><Desc>東南異界裂縫。靠全圖南角，距兩邊各12格。只在測試新檔使用。先掃描再另存，地形變更無法復原。</Desc><Kind>None</Kind><Selections><li><Display>取消</Display><OKResult>do end</OKResult></li><li><Display>只掃描</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+end</OKResult></li></Selections></Story><Story Name="TWJ_Unlock" Parent="BaseFillingStory"><DisplayName>解鎖建造選單</DisplayName><Desc>核對317項及本機建造選單。可能提早取得劇情建築，存檔後不可撤回。此項不改等級或配方。</Desc><Kind>None</Kind><Selections><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Service42");</OKResult></li><li><Display>確認解鎖建築</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Service42("unlock") end)
+if not ok then msg="未能完成核對。如已確認修改，請重讀測試副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"建築修復與解鎖") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li></Selections></Story><Story Name="TWJ_East" Parent="BaseFillingStory"><DisplayName>東南關 · 裂縫</DisplayName><Desc>東南異界裂縫。靠全圖南角，距兩邊各12格。只在測試新檔使用。先掃描再另存，地形變更無法復原。</Desc><Kind>None</Kind><Selections><li><Display>取消</Display><OKResult>do end</OKResult></li><li><Display>只掃描</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local function work()
  local X=CS.XiaWorld
  local g,mgr,map=X.GridMgr.Inst,X.ThingMgr.Instance,X.World.Instance.map
@@ -663,7 +653,7 @@ local function work(make)
   end
  end
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -709,7 +699,7 @@ local function work(make)
   end
  end
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -755,7 +745,7 @@ local function work(make)
   end
  end
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -801,7 +791,7 @@ local function work(make)
   end
  end
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -847,7 +837,7 @@ local function work(make)
   end
  end
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -893,7 +883,7 @@ local function work(make)
   end
  end
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -939,7 +929,7 @@ local function work(make)
   end
  end
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -985,7 +975,7 @@ local function work(make)
   end
  end
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -1034,7 +1024,7 @@ local function work(make)
  if known and known.Count&gt;done then return "另有同類建築，請先核對全圖位置。未動工。" end
 
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -1083,7 +1073,7 @@ local function work(make)
  if known and known.Count&gt;done then return "另有同類建築，請先核對全圖位置。未動工。" end
 
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -1129,7 +1119,7 @@ local function work(make)
   end
  end
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -1175,7 +1165,7 @@ local function work(make)
   end
  end
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -1221,7 +1211,7 @@ local function work(make)
   end
  end
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -1267,7 +1257,7 @@ local function work(make)
   end
  end
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -1316,7 +1306,7 @@ local function work(make)
  if known and known.Count&gt;done then return "另有同類建築，請先核對全圖位置。未動工。" end
 
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -1365,7 +1355,7 @@ local function work(make)
  if known and known.Count&gt;done then return "另有同類建築，請先核對全圖位置。未動工。" end
 
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -1569,7 +1559,7 @@ local function run()
     ready=ready+1
     if 0~=0 then
      for _,a in ipairs(out) do
-      local b=assert(mgr:AddBuildingThing(a[1],a[2],map,a[3],a[4]))
+      local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(a[1],a[2],map,a[3],a[4]))
       if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
       assert(b.BuildingState==X.g_emBuildingState.Working and b.def.Name==a[2])
       placed=placed+1
@@ -1644,7 +1634,7 @@ local function run()
     ready=ready+1
     if 48~=0 then
      for _,a in ipairs(out) do
-      local b=assert(mgr:AddBuildingThing(a[1],a[2],map,a[3],a[4]))
+      local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(a[1],a[2],map,a[3],a[4]))
       if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
       assert(b.BuildingState==X.g_emBuildingState.Working and b.def.Name==a[2])
       placed=placed+1
@@ -2975,7 +2965,7 @@ local function work(make)
   end
  end
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -3021,7 +3011,7 @@ local function work(make)
   end
  end
  if make then for _,v in ipairs(todo)do
-  local b=assert(m:AddBuildingThing(v[1],v[2],map,v[3],X.g_emThingDir.Down))
+  local b=assert(GameMain:GetMod("TWJ_Smart22",true):Place42(v[1],v[2],map,v[3],X.g_emThingDir.Down))
   if b.BuildingState~=X.g_emBuildingState.Working then b:BuildFinish(true,false) end
   assert(b.Key==v[1] and b.def.Name==v[2] and b.BuildingState==X.g_emBuildingState.Working)
   num=num+1
@@ -3320,4 +3310,16 @@ if not pcall(function() me:ShowMsgBox(msg,"工坊生產") end) then me:TriggerSt
 local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Workshop41("cancel") end)
 if not ok then msg="工坊接口未核實，請先查隊列，勿重複下單。" end
 if not pcall(function() me:ShowMsgBox(msg,"工坊生產") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Work41")</OKResult></li></Selections></Story>
-</List></Stories>
+<Story Name="TWJ_Service42" Parent="BaseFillingStory"><DisplayName>建築修復與解鎖</DisplayName><Desc>請先另存副本。先查歸屬，再確認修復。建築名單和門派等級各自確認。</Desc><Kind>None</Kind><Selections><li><Display>檢查速建歸屬</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Service42("scan") end)
+if not ok then msg="未能完成核對。如已確認修改，請重讀測試副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"建築修復與解鎖") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>修復中立建築…</Display><OKResult>me:TriggerStory("TWJ_Repair42");</OKResult></li><li><Display>工坊生產及配方</Display><OKResult>me:TriggerStory("TWJ_Work41");</OKResult></li><li><Display>查看建築解鎖狀態</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Service42("inspect") end)
+if not ok then msg="未能完成核對。如已確認修改，請重讀測試副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"建築修復與解鎖") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li><li><Display>解鎖建造選單…</Display><OKResult>me:TriggerStory("TWJ_Unlock");</OKResult></li><li><Display>提升門派解鎖等級…</Display><OKResult>me:TriggerStory("TWJ_Level42");</OKResult></li><li><Display>返回營造</Display><OKResult>me:TriggerStory("TWJ_Architect");</OKResult></li><li><Display>關閉</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Repair42" Parent="BaseFillingStory"><DisplayName>修復中立建築</DisplayName><Desc>只改同一地圖上符合預覽的中立建築歸屬，可能包含同位置同材質的自訂建築。保留原物件，不能撤回。</Desc><Kind>None</Kind><Selections><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Service42");</OKResult></li><li><Display>確認修復已檢查項目</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Service42("confirm") end)
+if not ok then msg="未能完成核對。如已確認修改，請重讀測試副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"建築修復與解鎖") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li></Selections></Story><Story Name="TWJ_Level42" Parent="BaseFillingStory"><DisplayName>提升門派解鎖等級</DisplayName><Desc>只在等級不足時使用。每次加10門派解鎖積分，至本機建造需求或本次累加5000為止。可能提前開放其他內容，存檔後不可撤回。</Desc><Kind>None</Kind><Selections><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_Service42");</OKResult></li><li><Display>確認增加解鎖積分</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Smart22",true):Service42("level") end)
+if not ok then msg="未能完成核對。如已確認修改，請重讀測試副本。" end
+if not pcall(function() me:ShowMsgBox(msg,"建築修復與解鎖") end) then me:TriggerStory("TWJ19_NoBox") end end</OKResult></li></Selections></Story></List></Stories>

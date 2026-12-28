@@ -1,4 +1,4 @@
--- TaiheWuji iPad test 0.9.41. All positions are absolute map cells after expansion.
+-- TaiheWuji iPad test 0.9.42. All positions are absolute map cells after expansion.
 local M=GameMain:NewMod("TWJ_Smart22")
 local X=CS.XiaWorld
 local defs={{"Wall","Item_JadeBlock",3},{"Door","Item_JadeBlock",3},{"Bed","Item_DarksteelBlock",3},{"Building_SmallVase","Item_JadeBlock",3},{"Building_ItemShelf","Item_LingCrystalBlock",3},{"Door","Item_JadeBlock",2},{"MedicineTable","Item_DarksteelBlock",3},{"StreetLight","Item_JadeBlock",3},{"HandWorkTable","Item_DarksteelBlock",3},{"PuppetPlace",nil,3},{"Table","Item_DarksteelBlock",3},{"Door","Item_JadeBlock",4},{"Kitchen","Item_DarksteelBlock",3},{"CalligraphyTable","Item_DarksteelBlock",3},{"Building_Screen1","Item_JadeBlock",3},{"Building_BookShelf","Item_JadeBlock",3},{"GuzhengTable","Item_DarksteelBlock",3},{"GoTable","Item_DarksteelBlock",3},{"CageShelf","Item_DarksteelBlock",3},{"Wall","Item_LingCrystalBlock",3},{"Door","Item_LingCrystalBlock",3},{"Building_MagicCushion","Item_LingCrystalBlock",3},{"StreetLight","Item_LingCrystalBlock",3},{"Building_BookShelf","Item_LingCrystalBlock",3},{"Building_SmallVase","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_LingCrystalBlock",3},{"FengShui","Item_DarksteelBlock",3},{"StoneMaker","Item_DarksteelBlock",3},{"Door","Item_LingCrystalBlock",1},{"RefiningCushion","Item_DarksteelBlock",3},{"DanStove","Item_DarksteelBlock",3},{"Building_SacrificialTable","Item_DarksteelBlock",3},{"Building_BookShelf_CangJing","Item_LingCrystalBlock",3},{"Building_StoneLion","Item_JadeBlock",3},{"Wall","Item_DarksteelBlock",3},{"Door","Item_DarksteelBlock",4},{"CalligraphyTable","Item_RoughWoodBlock",3},{"Building_SmallVase","Item_DarksteelBlock",3}}
@@ -1971,37 +1971,47 @@ local function audit39(c)
 end
 -- Workstations: do not call BuildFinish twice or replace a player's machines.
 local stations41={
- {"HandWorkTable","手工桌"},{"StoneMaker","石匠台"},{"MedicineTable","製藥桌"},{"Kitchen","廚房"}
+ {"HandWorkTable","手工桌"},{"StoneMaker","石匠台"},{"MedicineTable","製藥桌"},{"Kitchen","廚房"},
+ {"WorkPlace","手工點"},{"MaterialWorkPlace","加工台"},{"Furnace","熔爐"},
+ {"WeaponMaker","鍛造台"},{"TailorTable","裁縫台"},{"TextileTable","織布台"},{"MillStone","石磨"}
 }
 local function workshopType41(name)
  for _,v in ipairs(stations41) do if v[1]==name then return v[2] end end
 end
 local function place41(c,a)
  local mgr=c.mgr
- local function place() return mgr:AddBuildingThing(a[1],a[2],c.map,a[3],a[4]) end
- if not workshopType41(a[2]) then return place() end
- local can,g,old=pcall(function()
-  local g=CS.GameMain.Instance
-  return g,g.QuickBuild
- end)
- if not can or type(old)~="boolean" or old then return place() end
- -- Keep the native flag local to this synchronous placement, even on failure.
- local changed=pcall(function() g.QuickBuild=true end)
- if not changed then
-  assert(g.QuickBuild==old,"速建設定未核實")
-  return place()
+ local k,name=a[1],a[2]
+ if name=="LingShu" or name=="Building_OuterWorld" or name=="Building_DiMu" then
+  return mgr:AddBuildingThing(k,name,c.map,a[3],a[4])
  end
- local ok,b=pcall(place)
- g.QuickBuild=old
- assert(g.QuickBuild==old,"未能還原速建設定")
+ local player=assert(X.Fight.g_emFightCamp.Player)
+ local game=CS.GameMain.Instance
+ local old=game.QuickBuild
+ assert(type(old)=="boolean","未能讀取速建設定")
+ -- Never retry an overload after entering the native placement call.
+ local ok,b=pcall(function()
+  if not old then game.QuickBuild=true end
+  assert(game.QuickBuild,"無法啟動速建")
+  return mgr:AddBuildingThing(k,name,c.map,a[3],a[4],player,nil,false)
+ end)
+ if not old then game.QuickBuild=old end
+ assert(game.QuickBuild==old,"未能還原速建設定")
  if not ok then error(b) end
  return b
+end
+function M:Place42(k,name,map,stuff,dir)
+ assert(not self.repair42 and not self.active and map==X.World.Instance.map)
+ self.plan42=nil
+ return place41({mgr=X.ThingMgr.Instance,map=map},{k,name,stuff,dir})
 end
 local function live41(w,r)
  local t=w.map.Things:GetThingAtGrid(r.k,X.g_emThingType.Building)
  if not t or not t.IsValid or not r.id or r.id<=0 or t.ID~=r.id or t.Key~=r.k or t.def.Name~=r.name then return nil,"位置失配" end
  if t.BuildingState~=X.g_emBuildingState.Working then return nil,"未運作" end
- if t.IsPlayerThing~=true then return nil,t.IsPlayerThing==false and "非本門" or "歸屬待核" end
+ if t.IsPlayerThing~=true then
+  local ok,neutral=pcall(function() return t.Camp~=nil and t.Camp==X.Fight.g_emFightCamp.None end)
+  return nil,ok and neutral and "中立，請查歸屬" or (t.IsPlayerThing==false and "非本門" or "歸屬待核")
+ end
  if t.CheckCommandSingle and t:CheckCommandSingle("Build",false) then return nil,"仍有建造單" end
  local pm=t.ProduceMachine
  if not pm then return nil,"未讀到生產組件" end
@@ -2019,13 +2029,15 @@ local function workList41(map)
  local seen={}
  for _,kind in ipairs(stations41) do
   local rows={}
-  local list=map.Things:FindBuildingForName(kind[1])
-  if list then for i=0,num(list.Count)-1 do
+  local found,list=pcall(function() return map.Things:FindBuildingForName(kind[1]) end)
+  if found and list then for i=0,num(list.Count)-1 do
    local b=list[i]
    if b and b.IsValid and b.ID and not seen[b.ID] and b.def.Name==kind[1] then
     seen[b.ID]=true
     local p=X.GridMgr.Inst:Key2P(num(b.Key))
-    rows[#rows+1]={k=b.Key,id=b.ID,name=kind[1],title=kind[2].."("..num(p[0])..","..num(p[1])..")"}
+    local ok,material=pcall(function() return b.StuffDef and b.StuffDef.Name end)
+    local prefix=ok and ({Item_DarksteelBlock="玄鐵",Item_RoughWoodBlock="木",Item_JadeBlock="玉"})[material] or ""
+    rows[#rows+1]={k=b.Key,id=b.ID,name=kind[1],title=prefix..kind[2].."("..num(p[0])..","..num(p[1])..")"}
    end
   end end
   table.sort(rows,function(a,b) return a.k<b.k end)
@@ -2098,7 +2110,7 @@ local function request41(w,r,slot)
  return "加入結果未核實。請先查隊列，勿重複下單。"
 end
 function M:Workshop41(op)
- if self.active then return "請先等營造結束。" end
+ if self.active or self.repair42 then return "請先等營造結束。" end
  local map=X.World.Instance.map
  if not home(map) then self.work41=nil return "未確認無極在場。" end
  if op=="native" then
@@ -2114,7 +2126,7 @@ function M:Workshop41(op)
   self.work41=w
   if op~="scan" and op~="show" then return "請先查工坊，再選配方。" end
  end
- if #w.rows==0 then return "未找到手工桌、石匠台、製藥桌或廚房。" end
+ if #w.rows==0 then return "未找到可查詢的工坊。" end
  if op=="scan" then
   local out={"共"..#w.rows.."座，首選 "..w.rows[1].title}
   for i=1,math.min(8,#w.rows) do
@@ -2916,7 +2928,237 @@ local function start(mode,scope,patch40,align41)
  M.active=c
  return seed.."\n"..(c.build and (c.grassOnly and "只清施工區野草。" or c.clear and "預檢後只清草及普通岩。" or "已排程，預檢後自動施工。") or "已排程，只查詢不施工。").."關閉視窗並解除暫停，再到仙宮營造⑤查結果。"
 end
+-- Match a complete enclosure before considering individual neutral fixtures.
+-- All pending selections are transient. Re-read the live object at commit time.
+do
+local function locate(c,j,dx,dy)
+ local rows={}
+ for _,a in ipairs(j.parts) do
+  local k=a[1]
+  if dx~=0 or dy~=0 then
+   local p=c.g:Key2P(k)
+   k=key(c,num(p[0])+dx,num(p[1])+dy)
+  end
+  local b=k and at(c,k,c.T.Building)
+  if b and b.IsValid and b.Key==k and b.def.Name==a[2] and b.ID and b.ID>0 and
+   b.BuildingState==X.g_emBuildingState.Working and not virtual(c,k) then
+   rows[#rows+1]={k=k,id=b.ID,name=a[2],stuff=a[3]}
+  elseif j.group=="outer" or a[2]=="Wall" or a[2]=="Door" then return end
+ end
+ return rows
+end
+local function match(c,j)
+ local rows=locate(c,j,0,0)
+ if rows or j.group~="rooms" then return rows end
+ for _,d in ipairs(offsets32) do
+  rows=locate(c,j,d[1],d[2])
+  if rows then return rows end
+ end
+end
+local function eligible(c,r)
+ local b=at(c,r.k,c.T.Building)
+ if not b or not b.IsValid or b.ID~=r.id or b.Key~=r.k or b.def.Name~=r.name or
+  b.BuildingState~=X.g_emBuildingState.Working or virtual(c,r.k) then return "skip" end
+ if b.IsPlayerThing then return "owned" end
+ local camp=X.Fight.g_emFightCamp
+ if camp.None==nil or camp.Player==nil or b.Camp~=camp.None or b.IsPlayerThing~=false or
+  b.IsEnemyThing or locked(b) or not b.SetCamp then return "skip" end
+ local stuff=b.StuffDef
+ if (stuff and stuff.Name or nil)~=r.stuff then return "skip" end
+ if b.CheckCommandSingle and b:CheckCommandSingle("Build",false) then return "build" end
+ local pm=b.ProduceMachine
+ if pm and (not pm.m_lisProduceList or num(pm.m_lisProduceList.Count)~=0) then return "busy" end
+ return "pending",b
+end
+local function preview42(map)
+ local g=X.GridMgr.Inst
+ local n=num(g.Size)
+ if n<123 or n*n~=num(g.GridCount) then return "地圖大小不支援。" end
+ local c={map=map,g=g,n=n,o=math.floor((n-121)/2)-1,scope="all",T=X.g_emThingType,fixed={},res={},
+  rows={},index=1,done=0,skip=0,unknown=0,work=0,ready=0}
+ layouts(c)
+ local seen,stats={},{owned=0,skip=0,unread=0,build=0,busy=0,pending=0}
+ local rooms,outer,work=0,0,0
+ for _,j in ipairs(c.fixed) do
+  local rows=match(c,j)
+  if rows then
+   if j.group=="rooms" then rooms=rooms+1 else outer=outer+1 end
+   for _,r in ipairs(rows) do
+    if not seen[r.id] then
+     seen[r.id]=true
+     local ok,state=pcall(eligible,c,r)
+     if not ok then state="unread" end
+     stats[state]=stats[state]+1
+     if state=="pending" then
+      c.rows[#c.rows+1]=r
+      if workshopType41(r.name) then work=work+1 end
+     end
+    end
+   end
+  end
+ end
+ c.fixed=nil c.res=nil
+ if #c.rows>0 then M.plan42=c end
+ return table.concat({"識別 "..rooms.."院 "..outer.."組，已屬本門 "..stats.owned,
+  "可修中立 "..#c.rows.."，含工坊 "..work,
+  "建造單 "..stats.build.." 忙碌 "..stats.busy.." 略過 "..stats.skip.." 未讀 "..stats.unread,
+  #c.rows>0 and "尚未修改。確認後只改符合條件的建築歸屬。" or "沒有可改歸屬的建築，請查工坊及解鎖狀態。"},"\n")
+end
+local function result(c)
+ return "已檢 "..(c.index-1).."/"..#c.rows.." 歸屬已核 "..c.done.."\n略過 "..c.skip.." 未核 "..c.unknown..
+  "\n已改工坊中可讀配方 "..c.ready.."/"..c.work.."。請重新點選建築。"
+end
+local function apply(c,r)
+ local state,b=eligible(c,r)
+ if state~="pending" then return "skip" end
+ b:SetCamp(X.Fight.g_emFightCamp.Player)
+ b=at(c,r.k,c.T.Building)
+ if not b or not b.IsValid or b.ID~=r.id or b.Key~=r.k or b.def.Name~=r.name or
+  b.Camp~=X.Fight.g_emFightCamp.Player or b.IsPlayerThing~=true then return "unknown" end
+ if workshopType41(r.name) then
+  c.work=c.work+1
+  local x=get41(c,r)
+  if x and x.n>0 then c.ready=c.ready+1 end
+ end
+ return "done"
+end
+local function sameMap(c)
+ return c.map==X.World.Instance.map and c.n==num(X.GridMgr.Inst.Size) and home(c.map)
+end
+function M:RepairStep42()
+ local c=self.repair42
+ assert(sameMap(c))
+ for i=c.index,math.min(#c.rows,c.index+47) do
+  local ok,state=pcall(apply,c,c.rows[i])
+  if not ok then state="unknown" end
+  c[state]=c[state]+1 c.index=i+1
+  if state=="unknown" then
+   self.last="歸屬未核，停止。請重讀副本。\n"..result(c)
+   self.repair42=nil
+   return
+  end
+ end
+ if c.index>#c.rows then self.last="修復結束。\n"..result(c) self.repair42=nil end
+end
+local function list42()
+ local ids,seen,levels={}, {},{}
+ local function add(id)
+  if type(id)=="string" and id~="" and not seen[id] then seen[id]=true ids[#ids+1]=id end
+ end
+ for id in string.gmatch("BambooBed BambooLight Barrier Barrier2 BasePracticePlace Bed Bonfire Build_BaiManFang Build_KunLunFang Build_TheBigGate Build_WanYaoMen Building_BaBaoGongDe_Our Building_BambooPavilion Building_BambooScreen1 Building_BambooScreen2 Building_BigCenser Building_BigSwordPillar Building_BigTomb Building_BigTripod Building_BigVase Building_BingFengDiaoSu Building_BookShelf Building_BookShelf_CangJing Building_ChaShu1 Building_ChaShu2 Building_ChangMingDeng Building_CongRong1 Building_CongRong2 Building_DiMuJiDeng Building_DiMuJiQi Building_DiMuKuiShou Building_DiMuMiXue Building_Flag1 Building_Flag2 Building_Flag3 Building_Gu Building_GuMu1 Building_GuMu2 Building_GuMu3 Building_GuMu4 Building_GuMu5 Building_GuMu6 Building_HuangLongDengTai Building_HuoDing Building_ItemShelf Building_JiaShan1 Building_JiaShan2 Building_JianYiFuDiao Building_JuXingShouGu Building_JuXingXiangLu Building_KuLouDeng Building_KuLouHuaPing Building_LianFaTan Building_LianHuaDengTai Building_LingDiShuiChi Building_LingShu1 Building_LingShu2 Building_LingShu3 Building_LingShu4 Building_LingShu5 Building_LingShu6 Building_LingYuFeng_Our Building_LongXingYuanPan Building_LuoTuoCao Building_MagicCushion Building_MoMenJiQi Building_MoMenJiQi1 Building_MoWenHuaPing Building_MoZhuaDiaoSu Building_PenZai1 Building_PenZai2 Building_QiQingQingTongShu_Our Building_QiShaJianZhu Building_QiShaShenBei_Our Building_QiShi1 Building_QiShi2 Building_QiShi3 Building_QiShi4 Building_QiShi5 Building_QiShi6 Building_QingShaDeng Building_QingTongFanQi Building_QingTongLong Building_QingTongShouXiangLu Building_SacrificialTable Building_Screen1 Building_ShaShenMu1 Building_ShaShenMu2 Building_ShaShenMu3 Building_ShaShenMu4 Building_ShaZhang1 Building_ShaZhang2 Building_ShangGuCanJi1 Building_ShangGuCanJi2 Building_ShangGuCanJi3 Building_ShangGuCanJi4 Building_ShangGuCanJi5 Building_ShangGuShouHai1 Building_ShangGuShouHai2 Building_ShangGuShouHai3 Building_ShangGuShouHai4 Building_ShiBei Building_ShiCheJu1 Building_ShiCheJu2 Building_ShiCheJu3 Building_ShuShanJianChi_Our Building_ShuZhuangTai Building_ShuiLianTai Building_ShuiShenHuaShu1 Building_ShuiShenHuaShu2 Building_ShuiShenHuaShu3 Building_ShuiZhongQiShi1 Building_ShuiZhongQiShi2 Building_ShuiZhongQiShi3 Building_ShuiZhongQiShi4 Building_ShuiZhongQiShi5 Building_ShuiZhongQiShi6 Building_SleeveSpace Building_SleeveSpace1 Building_SmallCenser Building_SmallTripod Building_SmallVase Building_Spring2021_1 Building_Spring2021_10 Building_Spring2021_2 Building_Spring2021_3 Building_Spring2021_4 Building_Spring2021_5 Building_Spring2021_6 Building_Spring2021_7 Building_Spring2021_8 Building_Spring2021_9 Building_Statue1 Building_Statue2 Building_Statue3 Building_StoneLion Building_StoneLion2 Building_StoneLion3 Building_StoneMan Building_TaiXuanBingZhu Building_TaoShu1 Building_TaoShu2 Building_TaoShu3 Building_TengLongZhu Building_TianSheQi Building_Tomb Building_Tower Building_Tower2 Building_WanDaoZunFaZuo_Our Building_WanGuXieFaTan_Our Building_WaterWheel Building_WuDangSong1 Building_WuDangSong2 Building_WuDangSong3 Building_WuDangSong4 Building_WuLongXuanJinTa_Our Building_XiaoDanLu1 Building_XiaoDanLu2 Building_XieLongDiaoXiang Building_XiePingFeng Building_XieXiDeng Building_XiongKuiDeng Building_XuanCiTianKeng_Our Building_XuanYinShengQuan_Our Building_YanDiTai Building_YaoHuoPen Building_YaoShouDing Building_YaoZuDiaoXiang Building_YaoZuXingJia Building_YaoZuYiHai_Our Building_YuHeQingLian1 Building_YuHeQingLian2 Building_YuHeQingLian3 Building_YuShu1 Building_YuShu2 Building_YuShu3 Building_YuShu4 Building_YuShu5 Building_YuShu6 Building_Zhong Building_ZhouTianXingDouPan_Our Building_ZiXiaoJuShu CageShelf CalligraphyTable Candlestick Carpet1 Cushion DanStove Door Door_WanYao DoubleBed ExploreBackPlace FengShui FillFertileSoil FillShallowWater FillSoil Firecracker Floor1 Floor10 Floor11 Floor12 Floor13 Floor14 Floor15 Floor16 Floor17 Floor18 Floor19 Floor2 Floor20 Floor21 Floor22 Floor23 Floor24 Floor25 Floor26 Floor27 Floor28 Floor29 Floor3 Floor30 Floor31 Floor32 Floor33 Floor4 Floor5 Floor6 Floor7 Floor8 Floor9 Furnace GoTable GuzhengTable HandWorkTable IncenseTripod Kitchen LSEnemyBodyCarryPlace LSEnemyCarryPlace LSMortalBodyCarryPlace LSMortalCarryPlace LSNeiBodyCarryPlace LSVistorBodyCarryPlace LSVistorCarryPlace LSWaiBodyCarryPlace Lantern Lantern1 Lantern3 Lantern4 Lantern5 Lantern6 Lantern_S1 LingShouShitPlace LsDogHouse LsDog_Carve LsDragon_Carve LsFox_Carve LsPanda_Carve LsPhoenix_Carve LsXuanWu_Carve MaterialWorkPlace MedicineTable MillStone PuppetPlace RedWallDownLeft RedWallDownLeftS RedWallDownLeftTiny RedWallDownLeftTinyS RedWallDrum RedWallGate RedWallHorizontal RedWallHorizontalS RedWallMidRight RedWallMidRightS RedWallMidUp RedWallMidUpS RedWallUpLeft RedWallUpLeftS RedWallUpLeftTiny RedWallUpLeftTinyS RedWallVertical RedWallVerticalHalf RedWallVerticalHalfS RedWallVerticalS RefiningCushion SmallPool SmallTable StoneMaker StoneRoof StoneRoof_SpringFestival StreetLight StreetLight1 StreetLight2 Table TailorTable TextileTable TheGate TicTacToe TrainingDummy TurTleMonu Wall WaterTank WeaponMaker Well WoodRoof WoodRoof_SpringFestival WoodShed WorkPlace WuDangBigGate WuDangDivine WuDangFlag WuDangPuTuan WuDangScreen WuDangXianHeDeng WuDangXiangLu WuDangXuanWuDeng YaoRoof ZhenWuCarve","%S+") do add(id) end
+ local native=pcall(function()
+  local found,groups=X.UILogicMgr.Instance.MainMenuListDatas:TryGetValue("Builds")
+  assert(found and groups)
+  local it=groups:GetEnumerator()
+  while it:MoveNext() do
+   local entries=it.Current.Value
+   for i=0,num(entries.Count)-1 do
+    local item=entries[i]
+    if item and item.CMDType=="Build" and type(item.ObjName)=="string" and item.ObjName~="" then
+     local id=item.ObjName
+     add(id)
+     local lv=num(item.Unlock)
+     levels[id]=math.min(levels[id] or lv,lv)
+    end
+   end
+  end
+  assert(next(levels))
+ end)
+ return ids,levels,native
+end
+local function unlock42(commit)
+ local school=X.SchoolMgr.Instance
+ local ids,levels,native=list42()
+ local status={auto=0,have=0,new=0,missing=0,unknown=0,locked=0}
+ local gated,top=0,0
+ local function check(id)
+  local def=X.ThingMgr.Instance:GetDef(X.g_emThingType.Building,id,false)
+  if not def or not def.Building or (def.Disable and num(def.Disable)>0) then return "missing" end
+  local level=levels[id]
+  if level then
+   if level>num(school.UnLockLevel) then gated=gated+1 end
+   top=math.max(top,level)
+  end
+  if num(def.Building.AutoUnLock or 0)>0 then return "auto" end
+  local function read() return school:IsBuildingInUnLockList(id) end
+  local ok,was=pcall(read)
+  if ok and was==true then return "have" end
+  if not commit then return ok and was==false and "locked" or "unknown" end
+  school:UnLockBuilding(id)
+  local yes,now=pcall(read)
+  if yes and now==true then return ok and was==false and "new" or "have" end
+  return yes and now==false and "locked" or "unknown"
+ end
+ for _,id in ipairs(ids) do
+  local ok,v=pcall(check,id)
+  if not ok then v="unknown" end
+  status[v]=status[v]+1
+ end
+ return table.concat({(commit and "已處理解鎖 " or "只讀檢查 ")..#ids.." 項",
+  "自動 "..status.auto.." 已列名 "..status.have.." 新增 "..status.new,
+  "仍鎖 "..status.locked.." 缺失或停用 "..status.missing.." 未核 "..status.unknown,
+  native and ("另受等級限制 "..gated.."（門派 "..num(school.UnLockLevel).."，最高需求 "..top.."）") or "未完整讀到建造選單，等級待核。",
+  "只核對建築。另有配方、劇情和材料條件。"},"\n")
+end
+-- Separate opt-in. Do not change renown, story flags, or forge recipe lists.
+local function raise42()
+ local ids,levels,native=list42()
+ if not native then return "未完整讀到建造選單，未加分。" end
+ local target=0
+ for _,id in ipairs(ids) do
+  if levels[id] then
+   local def=X.ThingMgr.Instance:GetDef(X.g_emThingType.Building,id,false)
+   if def and def.Building and num(def.Disable or 0)==0 then target=math.max(target,levels[id]) end
+  end
+ end
+ local school=X.SchoolMgr.Instance
+ local before=num(school.UnLockLevel)
+ if before>=target then return "建造等級已足夠，未加分。" end
+ local initial=num(school.UnLockScore)
+ local now=initial
+ local level=before
+ for i=1,500 do
+  local ok,n,l=pcall(function()
+   school:AddUnLockScore(10)
+   return num(school.UnLockScore),num(school.UnLockLevel)
+  end)
+  if not ok or n~=now+10 or l<level then return "積分變化未核，已停。請重讀測試副本。" end
+  now=n level=l
+  if level>=target then break end
+ end
+ return "門派解鎖積分 +"..(now-initial).."，等級 "..before.." → "..level.."，建造需求 "..target..
+  (level>=target and "。請重開建造欄核對。" or "。已到單次上限，等級仍不足。")
+end
+function M:Service42(op)
+ if op=="status" then return self.repair42 and result(self.repair42) or self.last or "尚未修復。" end
+ if self.active or self.repair42 then return "請先等本次工程結束。" end
+ local map=X.World.Instance.map
+ local plan=self.plan42
+ self.plan42=nil
+ if not home(map) then return "未確認無極在場。" end
+ self.work41=nil
+ if op=="scan" then return preview42(map) end
+ if op=="confirm" then
+  if not plan or not sameMap(plan) then return "請先在本圖重新檢查歸屬。" end
+  self.survey35=nil self.pending27=nil self.repair42=plan
+  return "開始核對 "..#plan.rows.." 件。關窗解除暫停，⑤查結果。"
+ end
+ if op=="level" then return raise42() end
+ if op=="inspect" or op=="unlock" then return unlock42(op=="unlock") end
+ return "未執行。"
+end
+end
 function M:Smart22(op,scope)
+ if self.repair42 then
+  if op=="status" then return self:Service42("status") end
+  if op=="stop" then
+   self.last="已停止，已修改的歸屬保留。\n"..self:Service42("status")
+   self.repair42=nil
+   return self.last
+  end
+  return "正在修復歸屬，請等候。"
+ end
+ if op~="status" then self.plan42=nil end
  if op=="status" then return self.active and summary(self.active) or self.last or "尚未驗收。" end
  if op=="stop" then self.survey35=nil end
  if op=="stop" and self.active and (self.active.wait30 or self.active.verify35 or self.active.pending37 or (self.active.yard38 and (self.active.yard38.wait or self.active.pave38.wait))) then
@@ -3200,6 +3442,11 @@ local function step(c)
 end
 function M:OnStep(dt)
  if not dt or dt<=0 or (GameMain.IsLoading and GameMain:IsLoading()) then return end
+ if self.repair42 then
+  local ok=pcall(self.RepairStep42,self)
+  if not ok then self.repair42=nil self.last="修復中斷。請重讀測試副本。" end
+  return
+ end
  if self.active then
   local ok,err=pcall(step,self.active)
   if not ok and self.active then
@@ -3240,9 +3487,9 @@ function M:OnStep(dt)
   end) end
  end
 end
-function M:OnSave() return {interrupted=self.active~=nil and self.active.build} end
-function M:OnLoad(d) self.work41=nil self.pending27=nil self.details29=nil self.jade26=nil self.survey35=nil
+function M:OnSave() return {interrupted=self.repair42~=nil or (self.active~=nil and self.active.build)} end
+function M:OnLoad(d) self.plan42=nil self.repair42=nil self.work41=nil self.pending27=nil self.details29=nil self.jade26=nil self.survey35=nil
  self.loaded=true self.active=nil self.last=d and d.interrupted and "讀檔後已停工，請重新驗收。" or nil
 end
-function M:OnAfterLoad() self.work41=nil self.pending27=nil self.details29=nil self.jade26=nil self.survey35=nil self.loaded=true self.active=nil end
-function M:OnLeave() self.work41=nil self.pending27=nil self.details29=nil self.jade26=nil self.survey35=nil self.active=nil self.last=nil self.tick=0 self.loaded=false self.revealed=false self.debug22=nil end
+function M:OnAfterLoad() self.plan42=nil self.repair42=nil self.work41=nil self.pending27=nil self.details29=nil self.jade26=nil self.survey35=nil self.loaded=true self.active=nil end
+function M:OnLeave() self.plan42=nil self.repair42=nil self.work41=nil self.pending27=nil self.details29=nil self.jade26=nil self.survey35=nil self.active=nil self.last=nil self.tick=0 self.loaded=false self.revealed=false self.debug22=nil end
