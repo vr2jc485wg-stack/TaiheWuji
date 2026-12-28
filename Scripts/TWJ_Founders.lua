@@ -1161,6 +1161,188 @@ local function cells43(map,origin,need)
  end
  return cells,clear
 end
+-- 0.9.51: stamina is the Practice need, not cultivation progress or a quenching item.
+do
+local function read(f)
+ local ok,x=pcall(f)
+ if ok then return x end
+end
+local function number(x)
+ local v=read(function()return x+0 end) or tonumber(tostring(x))
+ if type(v)=="number" and v==v and math.abs(v)<1e12 then return v end
+end
+local function eligible(n)
+ local camp=X.Fight.g_emFightCamp.Player
+ local kind=X.g_emGongKind.Body
+ return camp~=nil and kind~=nil and n and n.IsValid and n.ID and n.ID>0 and n.IsDeath==false
+   and n.IsPlayerThing==true and n.Camp==camp and n.IsVistor==false and n.IsDisciple==true and n.GongKind==kind
+end
+local function identify(n)
+ local i=read(function()return match(n)end)
+ if i and i<=4 then return ids[i][3],i end
+ local name=read(function()return n:GetName()end) or read(function()return n.Name end)
+ if type(name)~="string" or name=="" then name="#"..tostring(n.ID) end
+ return name
+end
+local function snapshot(n)
+ local needs=n.Needs
+ local key=X.g_emNeedType.Practice
+ assert(key~=nil and needs,"need")
+ local value=number(needs:GetNeedValue(key))
+ local entry=read(function()return needs:GetNeed(key)end)
+ if not entry then entry=read(function()return needs.m_mapNeeds[key]end) end
+ if not entry then
+  entry=read(function()
+   for _,v in pairs(needs.m_mapNeeds) do if v.NeedType==key then return v end end
+  end)
+ end
+ local maximum=entry and number(entry.MaxValue)
+ if not maximum or maximum<=0 or not value or value<0 or value>maximum then return nil end
+ return value,maximum,needs,key
+end
+local function fmt(x)
+ return (string.format("%.2f",x):gsub("0+$",""):gsub("%.$",""))
+end
+local function restore(scope,chosen,amount)
+ if not (scope=="all" or scope=="mountain" or scope=="one") then return "未指定範圍。" end
+ if amount~=0 and amount~="full" and not (scope=="one" and (amount==150 or amount==500)) then return "無效數量。" end
+ if scope=="one" and not eligible(chosen) then return "請從體修領取指定本門體修，未改動。" end
+ local map=assert(X.World.Instance.map)
+ local rows,byid={},{}
+ local function scan(list)
+  local count=assert(number(list.Count))
+  assert(count>=0 and count%1==0)
+  for j=0,count-1 do
+   local n=list[j]
+   if eligible(n) and (scope~="one" or n.ID==chosen.ID) then
+    local label,founder=identify(n)
+    if scope~="mountain" or founder==2 then
+     local prev=byid[n.ID]
+     if not prev then
+      local row={id=n.ID,n=n,name=label}
+      byid[n.ID]=row
+      rows[#rows+1]=row
+     elseif prev.n~=n then
+      return false
+     end
+    end
+   end
+  end
+  return true
+ end
+ if not scan(map.Things:GetPlayerActiveNpcs()) then return "門派名冊有衝突，未改動。" end
+ if scope=="all" then
+  local world=read(function()return X.ThingMgr.Instance.NpcList end)
+  if not world or not scan(world) then return "世界名冊未核實，未改動。" end
+ end
+ if #rows==0 then return scope=="mountain" and "未找到在場的本門體修無山，未改動。" or "找不到符合條件的本門體修，未改動。" end
+ if scope~="all" and (#rows~=1 or (scope=="one" and chosen~=rows[1].n)) then return "身份未核實，未改動。" end
+ -- Read every cap before starting a batch. Never assume a common max or
+ -- retry a native call after it might already have taken effect.
+ local writing=amount~=0
+ for _,r in ipairs(rows) do
+  local ok,v,cap=pcall(snapshot,r.n)
+  if ok and v then r.v,r.cap=v,cap
+  elseif writing then return r.name.." 的精元或上限未讀到，整批未改動。可改領一階補給。" end
+ end
+ local changed,full,unknown,lines=0,0,0,{}
+ for _,r in ipairs(rows) do
+  local before,cap=r.v,r.cap
+  local line
+  if not before then
+   unknown=unknown+1
+   line="未讀到"
+  else
+   local target=amount=="full" and cap or math.min(cap,before+amount)
+   line=fmt(before)
+   if writing and target>before then
+    local sent=false
+    local ok=pcall(function()
+     local n=r.n
+     assert(X.World.Instance.map==map and n.ID==r.id and eligible(n))
+     local v,c,m,k=snapshot(n)
+     assert(v==before and c==cap)
+     sent=true
+     m:AddNeedValue(k,target-v)
+     local after,ceiling=snapshot(n)
+     assert(after and ceiling==cap and after<=cap and after>before and math.abs(after-target)<0.01)
+     line=line.." → "..fmt(after)
+    end)
+    if not ok then
+     return r.name..(sent and " 補元結果未核實" or " 狀態改變").."，已停。此前已補 "..changed.." 人。勿重按或存檔，請重讀副本。"
+    end
+    changed=changed+1
+   elseif before==cap then full=full+1 end
+   line=line.."/"..fmt(cap)
+  end
+  if #lines<6 then lines[#lines+1]=r.name.." "..line end
+ end
+ local title=writing and ("已補 "..changed.." 人，原已滿 "..full.." 人") or ("體修 "..#rows.." 人，未讀 "..unknown.." 人（只讀）")
+ return title..(#rows>6 and "，列首六人" or "").."\n"..table.concat(lines,"\n")
+end
+function M:Energy51(scope,n,amount)
+ if GameMain.IsLoading and GameMain:IsLoading() then return "請等讀檔完成。" end
+ local ok,res=pcall(restore,scope,n,amount)
+ if ok then return res end
+ return "精元介面未能核對。請先查精元，勿重按或存檔。"
+end
+
+local goods={dew={"Item_LingWater","靈初露",10},meat={"Item_Yao_BoarMeat","豬妖精肉",100}}
+local function supply(kind,qty)
+ local item=goods[kind]
+ if not item or type(qty)~="number" or qty%1~=0 or qty<1 or qty>99 then return "種類或件數無效，未發放。" end
+ local map=X.World.Instance.map
+ local tm=X.ThingMgr.Instance
+ local id,label=item[1],item[2]
+ local def=tm:GetDef(X.g_emThingType.Item,id,false)
+ if not def or def.Name~=id then return "未找到"..label.."，未發放。" end
+ local hero=census()[1]
+ if not hero or not hero.IsValid or not hero.AtG or hero.map~=map then return "請先讓無極回到門派地圖。" end
+ local limit=math.min(item[3],number(def.MaxStack) or item[3])
+ if limit<1 or limit%1~=0 then return "堆疊上限無效，未發放。" end
+ local count=math.ceil(qty/limit)
+ local cells,clear=cells43(map,hero.Key,count)
+ if #cells<count then return "無極附近需要 "..count.." 格空地，未發放。" end
+ local old=assert(tm:GetThingList(X.g_emThingType.Item,id))
+ local taken={}
+ for i=0,assert(number(old.Count))-1 do taken[assert(old[i].ID)]=true end
+ local confirmed,stage=0,""
+ local ok=pcall(function()
+  for i,c in ipairs(cells) do
+   local size=math.min(limit,qty-confirmed)
+   stage="空位"
+   assert(clear(c.k))
+   stage="新物品"
+   local u=assert(tm:AddItemThing(0,id,nil,size,false))
+   assert(u.ID and u.ID>0 and not taken[u.ID] and u.AtG==false and u.def.Name==id and (not u.map or u.map==map))
+   taken[u.ID]=true
+   stage="一階"
+   if number(u.Rate)~=1 then u.Rate=1 end
+   assert(number(u.Rate)==1)
+   stage="落點"
+   assert(clear(c.k))
+   u:SetPostion(c.k,false,true,true,true)
+   local a=map.Things:GetItemAtGrid(c.k)
+   assert(a and a.IsValid and a.AtG and a.Key==c.k and a.map==map and a.ID==u.ID and a.def.Name==id)
+   assert(number(a.Rate)==1)
+   stage="堆疊數量"
+   local value=number(read(function()return a.Count end))
+   if not value then value=number(a.FreeCount) end
+   assert(value==size)
+   confirmed=confirmed+size
+  end
+  assert(confirmed==qty)
+ end)
+ if not ok then return label.."「"..stage.."」未核實，已核對 "..confirmed.."/"..qty.."，可能有殘留。勿重按或存檔，請重讀副本。" end
+ return "已核對一階"..label.." ×"..confirmed.."，放在無極附近 "..cells[1].xy.."。請指定體修吞噬。"
+end
+function M:Supply51(kind,qty)
+ if GameMain.IsLoading and GameMain:IsLoading() then return "請等讀檔完成。" end
+ local ok,res=pcall(supply,kind,qty)
+ return ok and res or "物品或地圖資料未讀到，未發放。"
+end
+end
+
 function M:Talismans43(kind,qty)
  local spec=spells43[kind]
  if not spec or type(qty)~="number" or qty%1~=0 or qty<1 or qty>99 then return "符種或張數無效，未發放。" end
