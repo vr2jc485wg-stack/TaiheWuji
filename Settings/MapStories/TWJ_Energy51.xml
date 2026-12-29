@@ -19,7 +19,7 @@ if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本
 if not pcall(function() me:ShowMsgBox(msg,"體修精元") end) then me:TriggerStory("TWJ19_NoResult") end
 end</OKResult></li><li><Display>返回體修領取</Display><OKResult>me:TriggerStory("TWJ_BP")</OKResult></li><li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li></Selections></Story>
 
-<Story Name="TWJ_Energy51" Parent="BaseFillingStory"><DisplayName>精元補給 · 0.9.51</DisplayName><Desc>請先另存副本。②③ 按下即補滿，只處理已核實的本門體修。其他指定人選用「體修領取」⑧。④⑤ 領取實物後自行吞噬。</Desc><Kind>None</Kind><Selections><li><Display>查全門體修精元（只讀）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+<Story Name="TWJ_Energy51" Parent="BaseFillingStory"><DisplayName>精元補給 · 0.9.52</DisplayName><Desc>請先另存副本。②③ 按下即補滿，只處理已核實的本門體修。其他指定人選用「體修領取」⑧。④⑤ 領取實物後自行吞噬。</Desc><Kind>None</Kind><Selections><li><Display>查全門體修精元（只讀）</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):Energy51("all",nil,0) end)
 if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
 if not pcall(function() me:ShowMsgBox(msg,"體修精元") end) then me:TriggerStory("TWJ19_NoResult") end

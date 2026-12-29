@@ -1,4 +1,4 @@
-﻿<Stories><List><Story Name="TWJ_Guardian" Parent="BaseFillingStory"><DisplayName>開山護持</DisplayName><Desc>0.9.51 ⑧指定接應外門，不限首日。④接應同門 → ⑤外門一鍵修復，不限首日。①查進度。②查三妖，③查日期或補傳承。</Desc><Kind>None</Kind><Selections><li><Display>查名冊及耐久</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+﻿<Stories><List><Story Name="TWJ_Guardian" Parent="BaseFillingStory"><DisplayName>開山護持</DisplayName><Desc>0.9.52 ⑧指定接應外門，不限首日。④接應同門 → ⑤外門一鍵修復，不限首日。①查進度。②查三妖，③查日期或補傳承。</Desc><Kind>None</Kind><Selections><li><Display>查名冊及耐久</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local ok,msg=pcall(function()return GameMain:GetMod("TWJ_Founders",true):action(0)end)
 local result19=ok and msg or "護持介面異常。若已操作接應，請勿繼續存檔，重讀操作前備份。"
 if not pcall(function() me:ShowMsgBox(result19,"查名冊及耐久") end) then me:TriggerStory("TWJ19_NoResult") end
@@ -392,4 +392,9 @@ local ok,msg=pcall(function() return GameMain:GetMod("TWJ_Founders",true):BatchW
 if not ok then msg="無法核對結果，請勿重按或存檔，請重讀副本。" end
 if not pcall(function() me:ShowMsgBox(msg,"十人修復結果") end) then me:TriggerStory("TWJ19_NoResult") end
 end</OKResult></li><li><Display>返回開山護持</Display><OKResult>me:TriggerStory("TWJ_Guardian")</OKResult></li></Selections></Story>
+<Story Name="TWJ_Insight52" Parent="BaseFillingStory"><DisplayName>領取參悟</DisplayName><Desc>只處理指定的在場內門弟子，每次增加 2,000 萬參悟。請先另存副本。</Desc><Kind>None</Kind><Selections><li><Display>一鍵增加 2,000 萬參悟</Display><OKResult>local ok,msg=pcall(function()return GameMain:GetMod("TWJ_Founders",true):Insight52(me,true) end)
+if not ok then msg="參悟結果未核實，勿重按或存檔，請重讀副本。" end
+if not pcall(function()me:ShowMsgBox(msg,"領取參悟")end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li><li><Display>查目前參悟</Display><OKResult>local ok,msg=pcall(function()return GameMain:GetMod("TWJ_Founders",true):Insight52(me,false) end)
+if not ok then msg="參悟結果未核實，勿重按或存檔，請重讀副本。" end
+if not pcall(function()me:ShowMsgBox(msg,"領取參悟")end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li><li><Display>取消</Display><OKResult>do end</OKResult></li></Selections></Story>
 </List></Stories>

@@ -1130,9 +1130,64 @@ end
 
 -- Reserve distinct cells before requesting any new talismans.
 do
-local spells43={
- swift={"Spell_MoveSpeed2","神行符"},
- work={"Spell_GlobalEfficiency","神勤符"}
+local catalog52={
+ {"Spell_MoveSpeed1","轻身符"},
+ {"Spell_TempLow1","避寒符"},
+ {"Spell_TempHigh1","避暑符"},
+ {"Spell_ReadNovel","异闻符"},
+ {"Spell_MoveSpeed2","神行符"},
+ {"Spell_RecoveryPower","药师祛病符"},
+ {"Spell_VisionRadius","千里神视符"},
+ {"Spell_Fatigue","周公涤神符"},
+ {"Spell_Nutrition","饮气符"},
+ {"Spell_Nutrition1","辟谷符"},
+ {"Spell_Hide","匿踪符"},
+ {"Spell_Happy","长乐符"},
+ {"Spell_LunHui_ShenShen","申申符"},
+ {"Spell_TempLow2","太阳符"},
+ {"Spell_TempHigh2","太阴符"},
+ {"Spell_Intelligence","文昌符"},
+ {"Spell_Fight","武昌符"},
+ {"Spell_GlobalEfficiency","神勤符"},
+ {"Spell_MadeQualityAddValue","天工符"},
+ {"Spell_Yield","丰饶符"},
+ {"Spell_Treatment","药王符"},
+ {"Spell_MindState1","宁心符"},
+ {"Spell_DeepPracticeSpeedSpecialCoefficient1","天心符"},
+ {"Spell_MindState2","洞神符"},
+ {"Spell_SpeedOfMindStateCoefficientByMoods","洞真符"},
+ {"Spell_DeepPracticeSpeedSpecialCoefficient2","洞玄符"},
+ {"Spell_WorldMapFlySpeed","分影遁空符"},
+ {"Spell_FabaoMake_SuccessRateAddV","太上通宝符"},
+ {"Spell_FabaoMake_LingInheritRateAddV","五方灵宝符"},
+ {"Spell_DanMake_SuccessRateAddV","兜率神符"},
+ {"Spell_DanMake_YieldAddP","万化承丹符"},
+ {"Spell_Fu","万福图"},
+ {"Spell_Lu","万禄图"},
+ {"Spell_Shou","万寿图"},
+ {"Spell_Shield1","玄甲符"},
+ {"Spell_Shield2","天甲符","Barrier"},
+ {"Spell_Shield_Jin","金甲符"},
+ {"Spell_Shield_Mu","木甲符"},
+ {"Spell_Shield_Shui","水甲符"},
+ {"Spell_Shield_Huo","火甲符"},
+ {"Spell_Shield_Tu","土甲符"},
+ {"Spell_FaBao1","利剑符"},
+ {"Spell_FaBao2","神剑符","Fabao"},
+ {"Spell_FaBao3","灵剑符"},
+ {"Spell_FaBao4","圣剑符"},
+ {"Spell_FightSkill1","厉咒符"},
+ {"Spell_FightSkill2","神咒符","FightSkill"},
+ {"Spell_FightSkill3","灵咒符"},
+ {"Spell_FightSkill4","圣咒符"},
+ {"Spell_TongTian1","通天符","five"},
+ {"Spell_TongTian2","遮天符"},
+ {"Spell_TongTian3","真潜符"},
+ {"Spell_JieTian1","借天符"},
+ {"Spell_GodPractice1","神居符"},
+ {"Spell_GodPractice2","神感符"},
+ {"Spell_GodPractice3","神威符"},
+ {"Spell_GodPractice4","神隐符"}
 }
 local function cells43(map,origin,need)
  local g=X.GridMgr.Inst
@@ -1343,22 +1398,27 @@ function M:Supply51(kind,qty)
 end
 end
 
-function M:Talismans43(kind,qty)
- local spec=spells43[kind]
- if not spec or type(qty)~="number" or qty%1~=0 or qty<1 or qty>99 then return "符種或張數無效，未發放。" end
+local function issue52(index,qty)
  if GameMain.IsLoading and GameMain:IsLoading() then return "請先完成讀檔。" end
- local id,label=spec[1],"十二階"..spec[2]
- local map=X.World.Instance.map
- local hero=census()[1]
- if not hero or not hero.IsValid or not hero.AtG or hero.map~=map then return "請先讓無極回到本門地圖。" end
- local cells,clear=cells43(map,hero.Key,qty)
- if #cells<qty then return "無極附近只得 "..#cells.." 格空地，需 "..qty.." 格，未發放。" end
+ local full=index==0
+ local audit=full and qty==0
+ local spec=catalog52[index]
+ if (full and not audit and qty~=#catalog52) or (not full and (not spec or type(qty)~="number" or qty%1~=0 or qty<1 or qty>99)) then
+  return "符種或張數無效，未發放。"
+ end
+ local label=full and "十二階神珀符全套" or "十二階"..spec[2].."（神珀符）"
+ local paper,product="Item_SpellPaperLv3","Item_SpellLv3"
  local factory=X.PracticeMgr.Instance
  local mgr=X.ThingMgr.Instance
- local spell=factory:GetSpellDef(id)
- local shell=mgr:GetDef(X.g_emThingType.Item,"Item_Spell",false)
- if not spell or spell.Name~=id or not shell or not spell.Effects or spell.Effects.Count<1 then
-  return "未找到完整的"..spec[2].."定義，未發放。"
+ local function itemDef(name)
+  local d=mgr:GetDef(X.g_emThingType.Item,name,false)
+  return d and d.Name==name and d
+ end
+ local shell=itemDef(product)
+ if not shell or not itemDef(paper) then return "缺少神珀符紙或成品定義，未發放。" end
+ local function optional(obj,key)
+  local ok,v=pcall(function()return obj[key]end)
+  if ok then return v end
  end
  local batch,used,prior={},{},{}
  local stage="F00 核對原有符咒"
@@ -1421,11 +1481,52 @@ function M:Talismans43(kind,qty)
    for _,e in pairs(list) do visit(e) end
   end
  end
+ local function listNames(list)
+  local names={}
+  if list then each47(list,function(e)
+   local name=optional(e,"Name") or optional(e,"name")
+   assert(type(name)=="string" and #name>0)
+   names[#names+1]=name
+  end) end
+  return names
+ end
+ local function planFor(s)
+  local id=s[1]
+  local d=assert(factory:GetSpellDef(id))
+  assert(d.Name==id)
+  local names=listNames(optional(d,"Effects"))
+  if s[3]=="five" then
+   local values=assert(optional(d,"BaseFive"))
+   local count=0
+   each47(values,function(v)assert(number46(v)==1) count=count+1 end)
+   assert(count==5)
+  elseif s[3] then
+   local skills=listNames(optional(d,"SkillEffects"))
+   assert(#skills==1 and skills[1]==s[3])
+  else
+   assert(#names>0)
+  end
+  return {id=id,names=names}
+ end
+ local plan={}
+ for i=1,(full and #catalog52 or 1) do
+  local s=full and catalog52[i] or spec
+  local ok,p=pcall(planFor,s)
+  if not ok then return "未找到完整的"..s[2].."定義，未發放。" end
+  plan[i]=p
+ end
+ if audit then return "神珀符紙、成品及 57 種符咒定義已核對。只查資料，未發放。" end
+ local map=X.World.Instance.map
+ local hero=census()[1]
+ if not hero or not hero.IsValid or not hero.AtG or hero.map~=map then return "請先讓無極回到本門地圖。" end
+ local cells,clear=cells43(map,hero.Key,qty)
+ if #cells<qty then return "無極附近只得 "..#cells.." 格空地，需 "..qty.." 格，未發放。" end
  local function verify(row)
+  local id=row.plan.id
   stage="F08 核對落點"
   local u=map.Things:GetItemAtGrid(row.key)
   assert(u and u.ID==row.id and u.IsValid and u.AtG and u.Key==row.key and u.map==map)
-  assert(u.def.Name=="Item_Spell")
+  assert(u.def.Name==product)
   local n,note=read46(u,"Count")
   local _,free=read46(u,"FreeCount")
   stage="F08b 數量 前"..row.before.." 後"..note.." 可用"..free
@@ -1438,27 +1539,22 @@ function M:Talismans43(kind,qty)
   stage="F11 讀品質"
   local quality,qtext=quality47(u)
   stage="F11 品質 "..qtext
-  assert(quality and math.abs(quality-1)<0.0001)
-  stage="F12a 符效資料"
-  local effects=assert(u.EquptData)
-  local found={}
-  stage="F12b 讀取符效"
-  each47(effects,function(e)
-   local name=e.name or e.Name
-   if name then found[name]=true end
-  end)
-  stage="F12c 符效定義"
-  local matched=0
-  each47(spell.Effects,function(e)
-   local name=assert(e.Name or e.name)
-   stage="F12d 缺少 "..tostring(name):sub(1,28)
-   assert(found[name])
-   matched=matched+1
-  end)
-  assert(matched>0)
+  assert(quality==1)
+  if #row.plan.names>0 then
+   stage="F12a 符效資料"
+   local found={}
+   each47(assert(u.EquptData),function(e)
+    local name=optional(e,"name") or optional(e,"Name")
+    if name then found[name]=true end
+   end)
+   for _,name in ipairs(row.plan.names) do
+    stage="F12d 缺少 "..name
+    assert(found[name])
+   end
+  end
  end
  local ok=pcall(function()
-  local existing=mgr:GetThingList(X.g_emThingType.Item,"Item_Spell")
+  local existing=mgr:GetThingList(X.g_emThingType.Item,product)
   assert(existing and existing.Count>=0)
   for j=0,existing.Count-1 do prior[assert(existing[j].ID)]=true end
   for i,cell in ipairs(cells) do
@@ -1467,20 +1563,22 @@ function M:Talismans43(kind,qty)
    assert(clear(cell.k))
    stage="F02 生成呼叫"
    uncertain=true
-   local t=factory:RandomSpellItem("Item_SpellPaper",id,1.0,-1,-1,false,12)
+   local entry=plan[full and i or 1]
+   local id=entry.id
+   local t=factory:RandomSpellItem(paper,id,1.0,-1,-1,false,12)
    stage="F03 未回傳物品"
    assert(t)
    stage="F04 新物品編號"
    local uid=t.ID
    assert(type(uid)=="number" and uid>0 and not prior[uid] and not used[uid])
    stage="F05a 符咒物品類型"
-   assert(t.def.Name=="Item_Spell")
+   assert(t.def.Name==product)
    stage="F05c 物品已在地圖或未讀"
    assert(t.AtG==false)
    stage="F05d 地圖不符"
    local bound=t.map
    assert(not bound or bound==map)
-   local row={id=uid,t=t,key=cell.k}
+   local row={id=uid,t=t,key=cell.k,plan=entry}
    batch[i]=row
    used[uid]=true
    uncertain=false
@@ -1506,14 +1604,15 @@ function M:Talismans43(kind,qty)
  local removed,problem=0,nil
  for i=#batch,1,-1 do
   local row=batch[i]
+  local id=row.plan.id
   local step="R1 名冊"
   local gone=pcall(function()
    assert(X.World.Instance.map==map and not prior[row.id] and used[row.id])
    local fresh=mgr:FindThingByID(row.id)
    assert(fresh and fresh.ID==row.id and fresh.IsValid)
    step="R2 身份"
-   assert(row.t.ID==row.id and row.t.IsValid and row.t.def.Name=="Item_Spell")
-   assert((not fresh.map or fresh.map==map) and fresh.def.Name=="Item_Spell")
+   assert(row.t.ID==row.id and row.t.IsValid and row.t.def.Name==product)
+   assert((not fresh.map or fresh.map==map) and fresh.def.Name==product)
    step="R3 數量"
    local n=read46(fresh,"Count")
    assert(n==1 or ((n==0 or n==nil) and single46(fresh)))
@@ -1525,7 +1624,7 @@ function M:Talismans43(kind,qty)
     -- Distinct wrappers must still resolve to the newly created ID, cell
     -- and spell on all three views. Never remove a replacement at this cell.
     if fresh~=row.t or at~=fresh then
-     assert(at.def.Name=="Item_Spell" and at.IsValid and at.m_spell==id and row.t.m_spell==id and fresh.m_spell==id)
+     assert(at.def.Name==product and at.IsValid and at.m_spell==id and row.t.m_spell==id and fresh.m_spell==id)
      assert(confirmed46(at,read46(at,"Count")) and confirmed46(row.t,read46(row.t,"Count")))
     end
    else
@@ -1544,6 +1643,18 @@ function M:Talismans43(kind,qty)
  end
  if removed==#batch and not uncertain then return label.."「"..stage.."」未通過，已撤回 "..removed.." 張，本次領取 0 張。" end
  return label.."「"..stage.."」未核實。只確認撤回 "..removed.." 張（"..(problem or "新物品未登記").."），可能有殘留。勿重按或存檔，請重讀副本。"
+end
+local function grant(index,qty)
+ local ok,result=pcall(issue52,index,qty)
+ if ok then return result end
+ return "神珀符資料或地圖未核實，請勿重按或存檔，請重讀副本。"
+end
+function M:Talismans43(kind,qty)
+ return grant(({swift=5,work=18})[kind],qty)
+end
+function M:Claim52(ctx,index,qty)
+ local msg=grant(index,qty)
+ if not pcall(function()ctx:ShowMsgBox(msg,"十二階神珀符")end) then ctx:TriggerStory("TWJ19_NoResult") end
 end
 end
 
@@ -1773,5 +1884,54 @@ function M:Stone48(tier,mode)
  local ok,msg=pcall(operate,tier,mode)
  if ok then return msg end
  return "介面未讀到，請查神石放置狀態。若已確認，勿重按。"
+end
+end
+
+do
+local function inner(n)
+ local player=X.Fight.g_emFightCamp.Player
+ return player~=nil and n and n.IsValid and n.ID and n.ID>0 and n.IsDeath==false
+  and n.IsPlayerThing==true and n.Camp==player and n.IsVistor==false and n.IsDisciple==true
+end
+local function points(p)
+ local v=p.TreeExp
+ local ok,num=pcall(function()return v+0 end)
+ if not ok then num=tonumber(tostring(v)) end
+ assert(type(num)=="number" and num>=0 and num<=2147483647)
+ return num
+end
+function M:Insight52(ctx,add)
+ if GameMain.IsLoading and GameMain:IsLoading() then return "請先完成讀檔。" end
+ local sent=false
+ local ok,msg=pcall(function()
+  local n=ctx.npcObj
+  if not inner(n) then return "請指定本門內門弟子，未改動。" end
+  local list=X.World.Instance.map.Things:GetPlayerActiveNpcs()
+  local found=false
+  for i=0,list.Count-1 do
+   if list[i].ID==n.ID then assert(list[i]==n) found=true end
+  end
+  if not found then return "請指定在場的內門弟子，未改動。" end
+  local p=n.PropertyMgr.Practice
+  local before=points(p)
+  local good,name=pcall(function()return n:GetName()end)
+  local line=(good and name or ("弟子 #"..n.ID)).." 參悟 "..string.format("%.0f",before)
+  if add~=true then return line.."（只查詢）" end
+  local amount=20000000
+  if before+amount>2147483520 then return line.."，接近上限，未改動。" end
+  local available,method=pcall(function()return p.AddTreeExp end)
+  local obj=available and method and p or ctx
+  assert(obj.AddTreeExp and inner(n) and ctx.npcObj==n and points(p)==before)
+  sent=true
+  obj:AddTreeExp(amount,true)
+  local after=points(p)
+  local diff=after-before
+  line=line.." → "..string.format("%.0f",after)
+  if diff==amount then return line.."（增加 2,000 萬）" end
+  if math.abs(diff-amount)<=math.max(2,after/16777216) then return line.."，實際增加 "..string.format("%.0f",diff).."（數值取整）" end
+  return line.."，增量不符。勿重按或存檔，請重讀副本。"
+ end)
+ if ok then return msg end
+ return sent and "參悟結果未核實，勿重按或存檔，請重讀副本。" or "未能讀取弟子或參悟資料，未改動。"
 end
 end
