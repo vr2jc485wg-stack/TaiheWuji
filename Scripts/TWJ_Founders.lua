@@ -1515,8 +1515,79 @@ local function issue52(index,qty)
   if not ok then return "未找到完整的"..s[2].."定義，未發放。" end
   plan[i]=p
  end
- if audit then return "神珀符紙、成品及 57 種符咒定義已核對。只查資料，未發放。" end
  local map=X.World.Instance.map
+ -- Read a snapshot, not a live collection that will change as we grant items.
+ local function snapshot53()
+  local function collect(items,dest)
+   local ids,n={},0
+   local function record(obj)
+    local id=number46(obj) or read46(obj,"ID")
+    if not id then
+     local value=optional(obj,"Value")
+     if value then id=number46(value) or read46(value,"ID") end
+    end
+    assert(id and id>0 and id%1==0 and not ids[id])
+    ids[id]=true
+    n=n+1
+   end
+   local count=read46(items,"Count") or read46(items,"Length")
+   if count then
+    assert(count>=0 and count%1==0 and count<10000000)
+    if count>0 then
+     local first=optional(items,0)
+     if first~=nil then
+      record(first)
+      for j=1,count-1 do record(items[j]) end
+     else
+      for key,obj in pairs(items) do if key~="Count" and key~="Length" then record(obj) end end
+     end
+     assert(n==count)
+    end
+   elseif type(items)=="table" and getmetatable(items)==nil and items.Count==nil and items.Length==nil then
+    for key,obj in pairs(items) do if key~="Count" and key~="Length" then record(obj) end end
+   else
+    error("unreadable collection")
+   end
+   for id in pairs(ids) do dest[id]=true end
+   return n
+  end
+  local function query(name)
+   return mgr:GetThingList(X.g_emThingType.Item,name)
+  end
+  local ok,items=pcall(query,product)
+  if ok and items~=nil then
+   local good,n=pcall(collect,items,prior)
+   if good then return "成符名冊 "..n end
+  end
+  local cause=not ok and "F00a 查詢異常" or (items==nil and "F00b 未回傳名冊" or "F00c 名冊格式或編號")
+  -- Only use a complete nonempty fallback list that contains the coffer.
+  local all=optional(mgr,"ItemList")
+  if all then
+   local good,ids=pcall(function()
+    local ids,known={},{}
+    assert(collect(all,ids)>0)
+    assert(collect(query("Item_TWJ_Coffer"),known)>0)
+    for id in pairs(known) do assert(ids[id]) end
+    return ids
+   end)
+   if good then prior=ids return "全物品名冊核對" end
+  end
+  -- A missing product bucket is different from an exception. Validate the
+  -- same API against the coffer, then cross-check the map before proceeding.
+  if ok and items==nil then
+   local confirmed=pcall(function()
+    local known={}
+    assert(collect(query("Item_TWJ_Coffer"),known)>0)
+    assert(map.Things:CheckItemCount(product,1)==false)
+    assert(query(product)==nil and X.World.Instance.map==map)
+   end)
+   if confirmed then return "未建名冊，地圖查無成符",true end
+  end
+  return nil,false,cause
+ end
+ local info,limited,why=snapshot53()
+ if not info then return label.."「"..why.."」未能確認原有神珀符，未發放。" end
+ if audit then return "57 種定義已核對。"..info.."。只讀，未發放。" end
  local hero=census()[1]
  if not hero or not hero.IsValid or not hero.AtG or hero.map~=map then return "請先讓無極回到本門地圖。" end
  local cells,clear=cells43(map,hero.Key,qty)
@@ -1554,9 +1625,7 @@ local function issue52(index,qty)
   end
  end
  local ok=pcall(function()
-  local existing=mgr:GetThingList(X.g_emThingType.Item,product)
-  assert(existing and existing.Count>=0)
-  for j=0,existing.Count-1 do prior[assert(existing[j].ID)]=true end
+  assert(X.World.Instance.map==map)
   for i,cell in ipairs(cells) do
    current=i
    stage="F01 預留空地"
@@ -1578,6 +1647,11 @@ local function issue52(index,qty)
    stage="F05d 地圖不符"
    local bound=t.map
    assert(not bound or bound==map)
+   if limited then
+    stage="F05e 物品歸屬"
+    assert(t.IsValid and t.m_spell==id and (read46(t,"InWhoseBag") or 1)<=0 and (read46(t,"InWhoseHand") or 1)<=0)
+    assert(not t.LockSelf and not (t.Lock and t.Lock.IsLocked))
+   end
    local row={id=uid,t=t,key=cell.k,plan=entry}
    batch[i]=row
    used[uid]=true
@@ -1607,6 +1681,8 @@ local function issue52(index,qty)
   local id=row.plan.id
   local step="R1 名冊"
   local gone=pcall(function()
+   -- A map count cannot prove global ownership. Never delete without an ID snapshot.
+   if limited then step="無完整舊名冊，保留物品" error("no ledger") end
    assert(X.World.Instance.map==map and not prior[row.id] and used[row.id])
    local fresh=mgr:FindThingByID(row.id)
    assert(fresh and fresh.ID==row.id and fresh.IsValid)
