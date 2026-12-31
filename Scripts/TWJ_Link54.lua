@@ -1,6 +1,33 @@
 local M=GameMain:NewMod("TWJ_Link54")
 local r,tag,mode
 local notes=""
+local function diagnose(body,q)
+ local sent="?"
+ pcall(function()
+  local n=tonumber(q.uploadedBytes)
+  if n and n>=0 and n<1000000 then sent=tostring(n) end
+ end)
+ if type(body)~="string" then return " 回應非字串，未核實" end
+ local details="\n上傳 "..sent.." B / 回應 "..#body.." B"
+ local status="未見標記"
+ local field=mode=="POST JSON" and "json" or "form"
+ local obj='"'..field..'"%s*:%s*{%s*"probe"%s*:%s*"'..tag..'"%s*}'
+ if mode=="POST TEXT" and body:find('"data"%s*:%s*"'..tag..'"') then
+  status="回聲吻合 data"
+ elseif mode~="POST TEXT" and body:find(obj) then
+  status="回聲吻合 "..field
+ elseif mode=="POST JSON" and body:find('"data"%s*:%s*{%s*"probe"%s*:%s*"'..tag..'"%s*}') then
+  status="回聲吻合 data"
+ elseif mode=="POST TEXT" and body:find('"data"%s*:%s*"data:[^"]-;base64,VFdKNTZQT1NU"') then
+  status="回聲吻合 Base64"
+ elseif body:find(tag,1,true) then status="有標記，欄位待核"
+ elseif #body==0 then status="空回應"
+ elseif body:find('"data"%s*:%s*""') then status="data 空白"
+ elseif body:find('"data"%s*:%s*null') then status="data 為 null"
+ elseif body:find('"data"%s*:') then status="有 data，未見標記"
+ end
+ return " "..status..details
+end
 local function close()
  local q=r
  r=nil
@@ -26,7 +53,9 @@ function M:Button(op)
    if code==200 then
     stage="R3"
     local body=r.downloadHandler.text
+    if mode~="GET" then result=result..diagnose(body,r) else
     result=result..(type(body)=="string" and body:find(tag,1,true) and " 回聲吻合" or " 回聲不符")
+    end
    end
    close()
    return result
@@ -37,46 +66,27 @@ function M:Button(op)
   stage="A1"
   mode="GET"
   tag="TWJ56GET"
-  if op=="post" then
-   mode="POST"
-   tag="TWJ56POST"
+  if op=="post" or op=="plain" or op=="form" then
    local url="https://postman-echo.com/post"
-   local h
-   local okRaw=pcall(function()
-    stage="P1"
-    r=assert(U.Get(url))
-    stage="P2a"
-    r.method="POST"
-    stage="P2b"
-    local data=assert(CS.System.Text.Encoding.UTF8:GetBytes(tag))
-    stage="P2c"
-    h=assert(N.UploadHandlerRaw(data))
-    stage="P2d"
-    r.uploadHandler=h
-    h=nil
-    stage="P2e"
-    r:SetRequestHeader("Content-Type","text/plain")
-   end)
-   if not okRaw then
-    notes="\n原路徑停於 "..stage
-    close()
-    if h then pcall(function() h:Dispose() end) end
-    -- Only constructors are retried. No retries after sending.
+   if op=="post" then
+    mode="POST JSON"
+    tag="TWJ57JSON"
+    stage="J1"
+    r=assert(U.Post(url,'{"probe":"'..tag..'"}',"application/json"))
+   elseif op=="form" then
+    mode="POST FORM"
+    tag="TWJ57FORM"
+    stage="F1"
+    local form=CS.UnityEngine.WWWForm()
+    stage="F2"
+    form:AddField("probe",tag)
+    stage="F3"
+    r=assert(U.Post(url,form))
+   else
+    mode="POST TEXT"
+    tag="TWJ56POST"
     stage="P3"
-    local a=pcall(function() r=assert(U.Post(url,tag,"text/plain")) end)
-    if not a then
-     stage="P4"
-     local b=pcall(function()
-      local form=CS.UnityEngine.WWWForm()
-      form:AddField("probe",tag)
-      r=assert(U.Post(url,form))
-     end)
-     if not b then
-      stage="P5"
-      r=assert(U.Post(url,tag))
-     end
-    end
-    notes=notes.."，改用 "..stage
+    r=assert(U.Post(url,tag,"text/plain"))
    end
   elseif op=="local" or op=="get" then
    r=assert(U.Get("https://postman-echo.com/get?probe="..tag))
