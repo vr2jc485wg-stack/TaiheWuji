@@ -1,0 +1,23 @@
+name: Publish TaiheWuji 0.9.54 once
+on:
+  push:
+    branches: ['publish/0.9.54']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.created
+    timeout-minutes: 3
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify and release only the tested commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: vr2jc485wg-stack/TaiheWuji
+        run: |
+          set -eu
+          test "$(gh api repos/$GH_REPO/git/commits/c5df94edc4356617443ed057a5d3ae53cf1dcd52 --jq .tree.sha)" = fb6b3039604049c377198434101f4493368e5440
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.53 --jq .object.sha)" = 501e2a5ebe8fcc4fc7d0c3072a0c532ed0791c8f
+          gh release create 0.9.54 --target c5df94edc4356617443ed057a5d3ae53cf1dcd52 --title '太和仙宮 0.9.54 · 天機傳訊測試版' --notes '只啟用此版，用存檔副本。太和仙宮寶庫 → 太和研修 → 天機傳訊 54。① 本機檢查不連網。② GET、③ POST 各自向 postman-echo.com 傳送固定測試字串，對方可見 IP 及請求標頭。每次稍候按④查看，⑤停止。未連接 ChatGPT，待 iPad 實測。' --latest
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.54 --jq .object.sha)" = c5df94edc4356617443ed057a5d3ae53cf1dcd52
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = 0.9.54
