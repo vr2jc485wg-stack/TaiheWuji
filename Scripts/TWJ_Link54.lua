@@ -36,17 +36,48 @@ function M:Button(op)
   local U=assert(N.UnityWebRequest)
   stage="A1"
   mode="GET"
-  tag="TWJ55GET"
+  tag="TWJ56GET"
   if op=="post" then
    mode="POST"
-   tag="TWJ55POST"
-   stage="P1"
-   r=assert(U.Get("https://postman-echo.com/post"))
-   stage="P2"
-   r.method="POST"
-   local h=N.UploadHandlerRaw(CS.System.Text.Encoding.UTF8:GetBytes(tag))
-   r.uploadHandler=h
-   r:SetRequestHeader("Content-Type","text/plain")
+   tag="TWJ56POST"
+   local url="https://postman-echo.com/post"
+   local h
+   local okRaw=pcall(function()
+    stage="P1"
+    r=assert(U.Get(url))
+    stage="P2a"
+    r.method="POST"
+    stage="P2b"
+    local data=assert(CS.System.Text.Encoding.UTF8:GetBytes(tag))
+    stage="P2c"
+    h=assert(N.UploadHandlerRaw(data))
+    stage="P2d"
+    r.uploadHandler=h
+    h=nil
+    stage="P2e"
+    r:SetRequestHeader("Content-Type","text/plain")
+   end)
+   if not okRaw then
+    notes="\n原路徑停於 "..stage
+    close()
+    if h then pcall(function() h:Dispose() end) end
+    -- Only constructors are retried. No retries after sending.
+    stage="P3"
+    local a=pcall(function() r=assert(U.Post(url,tag,"text/plain")) end)
+    if not a then
+     stage="P4"
+     local b=pcall(function()
+      local form=CS.UnityEngine.WWWForm()
+      form:AddField("probe",tag)
+      r=assert(U.Post(url,form))
+     end)
+     if not b then
+      stage="P5"
+      r=assert(U.Post(url,tag))
+     end
+    end
+    notes=notes.."，改用 "..stage
+   end
   elseif op=="local" or op=="get" then
    r=assert(U.Get("https://postman-echo.com/get?probe="..tag))
    if op=="local" then close() return "A2 已建立請求，未發送。請再測 GET。" end
@@ -55,7 +86,7 @@ function M:Button(op)
   local a=pcall(function() r.timeout=12 end)
   stage="T1b"
   local b=pcall(function() r.redirectLimit=0 end)
-  notes="\n"..(a and "T1a 逾時已設" or "T1a 逾時用預設").." / "..(b and "T1b 禁轉址已設" or "T1b 轉址用預設")
+  notes=notes.."\n"..(a and "T1a 逾時已設" or "T1a 逾時用預設").." / "..(b and "T1b 禁轉址已設" or "T1b 轉址用預設")
   stage="S1"
   assert(r:SendWebRequest())
   return mode.." 已提交。請稍後按查結果。"
