@@ -1,5 +1,6 @@
 local M=GameMain:NewMod("TWJ_Link54")
 local r,tag,mode
+local notes=""
 local function close()
  local q=r
  r=nil
@@ -12,6 +13,7 @@ function M:OnLeave() close() end
 function M:OnLoad() close() end
 function M:Button(op)
  if op=="stop" then close() return "已清除本次測試。" end
+ if op~="read" and not r then notes="" end
  local stage="A0"
  local ok,msg=pcall(function()
   if op=="read" then
@@ -34,10 +36,10 @@ function M:Button(op)
   local U=assert(N.UnityWebRequest)
   stage="A1"
   mode="GET"
-  tag="TWJ54GET"
+  tag="TWJ55GET"
   if op=="post" then
    mode="POST"
-   tag="TWJ54POST"
+   tag="TWJ55POST"
    stage="P1"
    r=assert(U.Get("https://postman-echo.com/post"))
    stage="P2"
@@ -49,14 +51,16 @@ function M:Button(op)
    r=assert(U.Get("https://postman-echo.com/get?probe="..tag))
    if op=="local" then close() return "A2 已建立請求，未發送。請再測 GET。" end
   else return "未知操作" end
-  stage="T1"
-  r.timeout=12
-  r.redirectLimit=0
+  stage="T1a"
+  local a=pcall(function() r.timeout=12 end)
+  stage="T1b"
+  local b=pcall(function() r.redirectLimit=0 end)
+  notes="\n"..(a and "T1a 逾時已設" or "T1a 逾時用預設").." / "..(b and "T1b 禁轉址已設" or "T1b 轉址用預設")
   stage="S1"
   assert(r:SendWebRequest())
   return mode.." 已提交。請稍後按查結果。"
  end)
- if ok then return msg end
+ if ok then return msg..notes end
  close()
- return stage.." 介面調用未完成，請記錄代碼。"
+ return stage.." 介面調用未完成，請記錄代碼。"..notes
 end
