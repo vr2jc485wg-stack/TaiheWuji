@@ -1,0 +1,25 @@
+name: Publish TaiheWuji 0.9.57 once
+on:
+  push:
+    branches: ['publish/0.9.57']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.created
+    timeout-minutes: 3
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish and verify 0.9.57
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: vr2jc485wg-stack/TaiheWuji
+        run: |
+          set -eu
+          test "$(gh api repos/$GH_REPO/git/commits/c9af5109ac6a79f832daf944b1f7090b5cffcd18 --jq .tree.sha)" = cb45590c05cf3494937ffca62f506d5327cd19e2
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.56 --jq .object.sha)" = 752e86855571b2948e97ec071936a493b0a5145d
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = 0.9.56
+          gh release create 0.9.57 --target c9af5109ac6a79f832daf944b1f7090b5cffcd18 --title '太和仙宮 0.9.57 · 天機傳訊 POST JSON 回聲測試' --notes '只啟用 0.9.57，使用存檔副本。太和仙宮寶庫 → 太和研修 → 天機傳訊 57。先按③ POST JSON，⑥純文字及⑦表單可另作對照。僅在顯示已提交後等 5 秒再按④查結果。若等候超過 20 秒按⑤停止。設定失敗時沿用引擎預設值，可能跟隨轉址。②③⑥⑦向 postman-echo.com 傳送固定測試字串，對方可見 IP 和請求標頭。不傳存檔，未連接 ChatGPT，待 iPad 實測。' --latest
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.57 --jq .object.sha)" = c9af5109ac6a79f832daf944b1f7090b5cffcd18
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = 0.9.57
+          gh release view 0.9.56 --json tagName
