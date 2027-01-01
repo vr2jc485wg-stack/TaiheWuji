@@ -1,6 +1,7 @@
 -- 0.9.59. Public, read-only, latest-value channel. No downloaded code or parameters.
 local M=GameMain:NewMod("TWJ_Agent59")
-local endpoint="https://raw.githubusercontent.com/vr2jc485wg-stack/TaiheWuji/twj-commands/command.json"
+local endpoint="https://raw.githubusercontent.com/vr2jc485wg-stack/TaiheWuji/refs/heads/twj-commands/command.json"
+local api="https://api.github.com/repos/vr2jc485wg-stack/TaiheWuji/contents/command.json?ref=twj-commands"
 local routes={
  STATUS="TWJ_Sect59", BUILDING_CHECK="TWJ_Sect59", DRAGON_CHECK="TWJ_Sect59",
  DISCIPLES="TWJ_People59", BODY_CHECK="TWJ_People59", CULTIVATION_CHECK="TWJ_People59"
@@ -59,7 +60,6 @@ end
 local seen,prev=0,""
 local auto,failures,due=false,0,0
 local active,home,displayMap
-local serial=0
 local result,localResult,page,localPage
 local note="尚未接收。"
 local function close(cancel)
@@ -143,22 +143,22 @@ local function poll()
  -- Some mobile bridges omit both redirectLimit and the URL getter.
  -- If exposed, reject any final address outside this exact resource.
  local urlOK,url=pcall(function() return a.req.url end)
- if urlOK and type(url)=="string" and url~=a.url and url~=endpoint then
+ if urlOK and type(url)=="string" and url~=a.url then
   fail("N4 回應網址變更，已拒絕",true) return
  end
  local s=a.req.downloadHandler.text
  close(false)
  process(s)
 end
-local function submit(map)
+local function submit(map,alternate)
  if active then return "已有請求，請按④查結果。" end
- serial=serial%999999+1
- -- Only a request counter for cache separation. Never include world data or credentials.
- local url=endpoint.."?r="..serial
+ -- Manual backup has a separate cache. Never poll the rate-limited API.
+ local url=alternate and api or endpoint
  local ok=pcall(function()
   local q=assert(CS.UnityEngine.Networking.UnityWebRequest.Get(url))
   local a={req=q,url=url,map=map}
   active=a
+  if alternate then q:SetRequestHeader("Accept","application/vnd.github.raw+json") end
   a.start=now()
   a.limit=(clock and clock.interval==180) and 180 or 20
   pcall(function() q.timeout=12 end)
@@ -180,7 +180,7 @@ local function control(op)
   reset() note="M1 已換圖，已停止接收。" return note
  end
  displayMap=map
- if op=="once" or op=="auto" then
+ if op=="once" or op=="auto" or op=="backup" then
   if active then return "已有請求，請按④查結果。" end
   if op=="auto" then
    if auto then return "自動接收已開，按④查結果或⑤停止。" end
@@ -189,7 +189,7 @@ local function control(op)
    local m=submit(map)
    return (auto and ("自動接收開，每 "..clock.label.." 一次。\n") or "")..m
   end
-  return submit(map)
+  return submit(map,op=="backup")
  end
  if op=="state" then
   local s=seen>0 and title(seen,prev) or "無"

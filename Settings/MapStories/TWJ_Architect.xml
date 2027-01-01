@@ -1511,10 +1511,16 @@ if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。",
 if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 59") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
 <li><Display>⑥ 結果下一頁</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Agent59",true):Button("next") end)
 if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 59") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
-<li><Display>⑦ 接收狀態</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Agent59",true):Button("state") end)
-if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 59") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑦ 狀態與備用接收</Display><OKResult>me:TriggerStory("TWJ_State59Menu")</OKResult></li>
 <li><Display>⑧ 天機傳訊 58</Display><OKResult>me:TriggerStory("TWJ_Link54Menu")</OKResult></li>
 <li><Display>返回研修</Display><OKResult>me:TriggerStory("TWJ_Craft")</OKResult></li>
+</Selections></Story>
+<Story Name="TWJ_State59Menu" Parent="BaseFillingStory"><DisplayName>接收狀態 59</DisplayName><Desc>如①仍見舊編號，可用 GitHub API 備用接收一次，稍後回掌門頁按④。此服務有次數限制，請勿連按。</Desc><Kind>None</Kind><Selections>
+<li><Display>① 查接收狀態</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Agent59",true):Button("state") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 59") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>② 備用接收一次</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Agent59",true):Button("backup") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 59") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>返回掌門</Display><OKResult>me:TriggerStory("TWJ_Agent59Menu")</OKResult></li>
 </Selections></Story>
 <Story Name="TWJ_Local59Menu" Parent="BaseFillingStory"><DisplayName>本機查詢 59</DisplayName><Desc>不發送請求，與遠端報告分開翻頁。查詢只顯示本圖資料。問號代表未核實。</Desc><Kind>None</Kind><Selections>
 <li><Display>① 門派總覽</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Agent59",true):Button("STATUS") end)
