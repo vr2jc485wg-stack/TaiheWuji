@@ -1,4 +1,4 @@
--- 0.9.59. Public, read-only, latest-value channel. No downloaded code or parameters.
+-- 0.9.60. Public, read-only, latest-value channel. No downloaded code or parameters.
 local M=GameMain:NewMod("TWJ_Agent59")
 local endpoint="https://raw.githubusercontent.com/vr2jc485wg-stack/TaiheWuji/refs/heads/twj-commands/command.json"
 local api="https://api.github.com/repos/vr2jc485wg-stack/TaiheWuji/contents/command.json?ref=twj-commands"
@@ -62,6 +62,22 @@ local auto,failures,due=false,0,0
 local active,home,displayMap
 local result,localResult,page,localPage
 local note="尚未接收。"
+-- GET telemetry is session-only. Keep the automatic API cooldown across
+-- stop/start and load, independently for each real clock's time base.
+local apiAfter={}
+local sent,valid,backups,automatic=0,0,0,0
+local lastAt,lastRoute,lastStamp
+local stale,probe=0,false
+local function canProbe(t)
+ return t and clock and clock.interval==30 and t>=(apiAfter[clock] or 0)
+end
+local function rememberReply(a)
+ lastAt=now()
+ lastRoute=a.alternate and "備" or "主"
+ lastStamp=nil
+ local ok,s=pcall(function() return os.date("%H:%M:%S") end)
+ if ok and type(s)=="string" and s:match("^%d%d:%d%d:%d%d$") then lastStamp=s end
+end
 local function close(cancel)
  local a=active
  active=nil
@@ -71,15 +87,19 @@ local function close(cancel)
  end
 end
 local function stop()
+ pcall(function() GameMain:GetMod("TWJ_Return60",true):Button("stop") end)
  auto=false
  due=0
  home=nil
+ stale,probe=0,false
  close(true)
 end
 local function reset()
  stop()
  failures=0
  clock=nil
+ sent,valid,backups,automatic=0,0,0,0
+ lastAt,lastRoute,lastStamp=nil,nil,nil
  displayMap=nil result=nil localResult=nil page=1 localPage=1
 end
 local function show(report,i)
@@ -91,21 +111,27 @@ local function later()
  if not auto then return end
  local t=now()
  if not t then stop() note=note.."；計時失效，已停" return end
- due=t+clock.interval*(2^math.min(failures,2))
+ probe=stale>=2 and failures==0 and canProbe(t) or false
+ due=t+(probe and 1 or clock.interval*(2^math.min(failures,2)))
 end
 local function fail(reason,hard)
  close(true)
+ stale,probe=0,false
  failures=failures+1
  note=reason
  if auto and (hard or failures>=3) then
   stop() note=note.."，已停自動"
  else later() end
 end
-local function process(s)
+local function process(s,a)
  local id,c=parse(s)
  if not id then fail(c,true) return end
  local desc=title(id,c)
  if id==seen and c~=prev then fail("D4 同編號不同指令，已拒絕",true) return end
+ valid=valid+1
+ if a.automatic and not a.alternate and id<=seen then
+  stale=math.min(2,stale+1)
+ else stale=0 end
  if id==seen and c=="STOP" then
   stop() failures=0 note="重複 "..desc.."，保持停止。" return
  end
@@ -125,6 +151,9 @@ local function process(s)
  page=1
  failures=0
  note="已接收"
+ if routes[c] then
+  pcall(function() GameMain:GetMod("TWJ_Return60",true):Accepted(id) end)
+ end
  later()
 end
 local function poll()
@@ -139,6 +168,10 @@ local function poll()
   return
  end
  local code=tonumber(a.req.responseCode) or 0
+ rememberReply(a)
+ if a.alternate and (code==403 or code==429) and lastAt and clock.interval==30 then
+  apiAfter[clock]=lastAt+3600
+ end
  if code~=200 then fail("HTTP "..tostring(code).."，未處理",false) return end
  -- Some mobile bridges omit both redirectLimit and the URL getter.
  -- If exposed, reject any final address outside this exact resource.
@@ -148,15 +181,22 @@ local function poll()
  end
  local s=a.req.downloadHandler.text
  close(false)
- process(s)
+ process(s,a)
 end
-local function submit(map,alternate)
+local function submit(map,alternate,isAuto)
  if active then return "已有請求，請按④查結果。" end
- -- Manual backup has a separate cache. Never poll the rate-limited API.
+ probe=false
+ if alternate then
+  stale=0
+  local t=now()
+  if t and clock.interval==30 then
+   apiAfter[clock]=math.max(apiAfter[clock] or 0,t+150)
+  end
+ end
  local url=alternate and api or endpoint
  local ok=pcall(function()
   local q=assert(CS.UnityEngine.Networking.UnityWebRequest.Get(url))
-  local a={req=q,url=url,map=map}
+  local a={req=q,url=url,map=map,alternate=alternate,automatic=isAuto}
   active=a
   if alternate then q:SetRequestHeader("Accept","application/vnd.github.raw+json") end
   a.start=now()
@@ -164,14 +204,32 @@ local function submit(map,alternate)
   pcall(function() q.timeout=12 end)
   pcall(function() q.redirectLimit=0 end)
   assert(q:SendWebRequest())
+  sent=sent+1
+  if alternate then backups=backups+1 end
+  if isAuto then automatic=automatic+1 end
  end)
  if not ok then fail("N1 無法發出 GET",false) return note end
  note="已提交，稍後按④。"
  return note
 end
+local function state()
+ local t=now()
+ local unit=clock and clock.interval==180 and "遊戲秒" or "秒"
+ local phase="空閒"
+ if active then phase=(active.alternate and "備" or "主").."接收中"
+ elseif auto then
+  phase="下次"..(probe and "備 " or "主 ")..(t and (math.max(0,math.ceil(due-t))..unit) or "？")
+ end
+ local age=lastAt and t and t>=lastAt and (math.floor(t-lastAt)..unit.."前") or ""
+ local last=lastRoute and (lastRoute.." "..(lastStamp and lastStamp.." " or "")..age) or "無"
+ return "自動"..(auto and ("開，每 "..clock.label) or "關").." / "..phase..
+  "\n已送 "..sent.."（自動 "..automatic.."，備 "..backups.."）有效 "..valid..
+  "\n上次回應 "..last..
+  "\n已處理至 "..(seen>0 and title(seen,prev) or "無").."\n"..note.."\n⑤可停止。"
+end
 local function control(op)
  if op=="stop" then
-  stop() failures=0 note="已停止掌門接收，保留已處理編號。"
+  stop() failures=0 note="已停止掌門收發，清除配對。保留已處理編號。"
   return note
  end
  local map=liveMap()
@@ -186,16 +244,12 @@ local function control(op)
    if auto then return "自動接收已開，按④查結果或⑤停止。" end
    if not now() then return "無可用時鐘，請按①手動接收。" end
    home=map auto=true failures=0
-   local m=submit(map)
+   local m=submit(map,false,true)
    return (auto and ("自動接收開，每 "..clock.label.." 一次。\n") or "")..m
   end
   return submit(map,op=="backup")
  end
- if op=="state" then
-  local s=seen>0 and title(seen,prev) or "無"
-  return "自動"..(auto and ("開，每 "..clock.label) or "關").." / "..(active and "接收中" or "空閒")..
-   "\n已處理至 "..s.."\n"..note.."\n只讀，結果留本機。⑤可停止。"
- end
+ if op=="state" then return state() end
  if op=="read" or op=="next" then
   local old=result
   poll()
@@ -232,7 +286,7 @@ local function step()
  if not home or liveMap()~=home then reset() note="M1 讀檔或換圖，已停接收。" return end
  local t=now()
  if not t then fail("C1 時鐘不可用",true) return end
- if t>=due then submit(home) end
+ if t>=due then submit(home,probe and canProbe(t),true) end
 end
 function M:OnStep(dt)
  if not active and not auto then return end

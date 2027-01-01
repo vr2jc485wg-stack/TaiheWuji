@@ -62,7 +62,7 @@ local function classify(n,body)
  elseif isBody then role="體修" end
  return role,p,law
 end
-local function snapshot(n,player,body,founders)
+local function snapshot(n,player,body,founders,countsOnly)
  if not n or n.IsValid==nil or n.IsDeath==nil then return nil end
  if not n.IsValid or n.IsDeath then return nil,"skip" end
  if n.IsPlayerThing==nil or n.Camp==nil or n.IsVistor==nil then return nil end
@@ -74,6 +74,7 @@ local function snapshot(n,player,body,founders)
  elseif n.IsDisciple==false and n.IsWaiMen==true then role="外門"
  elseif n.IsDisciple==nil or n.IsWaiMen==nil then return nil
  else return nil,"skip" end
+ if countsOnly then return {id=id,role=role,n=n} end
  local rank,name=identity(n,id,founders)
  return {id=id,name=name,rank=rank,role=role,law=law,p=p,n=n}
 end
@@ -88,40 +89,52 @@ local function energy(n)
  if value and (value<0 or (cap and value>cap)) then value=nil end
  return fmt(value).."/"..fmt(cap)
 end
+-- Stage IDs are law-specific. Prefer the game's localized text, then
+-- known mappings, then a literal stage number rather than guessing a realm.
+local function stageLabel(p,law)
+ local node=read(function() return p.CurStage end)
+ local code=read(function() return node.Name end)
+ local display=label(read(function() return node.DisplayName end))
+ if display and display:find("[\228-\233][\128-\191][\128-\191]") then return display end
+ if law=="Gong_13_None" then
+  local known=({Stage2="太初",Stage3="太始"})[code]
+  if known then return known end
+ end
+ local index=type(code)=="string" and code:match("^Stage(%d%d?%d?)$")
+ return index and ("第"..index.."階段") or label(code) or "未核"
+end
 local function describe(r,cmd)
  if cmd=="DISCIPLES" then return r.name.."　"..r.role end
  local law=laws[r.law] or label(r.law) or "功法未讀"
  if cmd=="BODY_CHECK" then return r.name.."　"..law.."\n精元 "..energy(r.n) end
  local p=r.p
- local stage=read(function() return p.CurStage.Name end)
+ local stage=stageLabel(p,r.law)
  if r.law=="Gong_13_None" then
-  stage=({Stage2="太初",Stage3="太始"})[stage] or stage
   local yin=number(read(function() return p.YinDaoHang end))
   local yang=number(read(function() return p.YangDaoHang end))
-  return r.name.." "..law.." "..(label(stage) or "?").."\n陰道行 "..fmt(yin).."　陽道行 "..fmt(yang)
+  return r.name.." "..law.." "..stage.."\n陰道行 "..fmt(yin).."　陽道行 "..fmt(yang)
  end
  local v=number(read(function() return r.n.LingV end))
  local cap=number(read(function() return r.n.MaxLing end))
- return r.name.." "..law.." "..(label(stage) or "?").."\n靈氣 "..fmt(v).."/"..fmt(cap)
+ return r.name.." "..law.." "..stage.."\n靈氣 "..fmt(v).."/"..fmt(cap)
 end
-local function query(cmd)
- if cmd~="DISCIPLES" and cmd~="BODY_CHECK" and cmd~="CULTIVATION_CHECK" then return "不支援此查詢。" end
- if GameMain.IsLoading and GameMain:IsLoading() then return "讀檔中，名冊未確認。" end
+local function collect(cmd,countsOnly)
+ if GameMain.IsLoading and GameMain:IsLoading() then return nil,"讀檔中，名冊未確認。" end
  local map=assert(X.World.Instance.map)
  local a=assert(map.Things:GetPlayerActiveNpcs())
  local player=assert(X.Fight.g_emFightCamp.Player)
  local count=assert(number(a.Count))
  assert(count>=0 and count%1==0)
  local body=read(function() return X.g_emGongKind.Body end)
- local founders=read(function() return GameMain:GetMod("TWJ_Founders",true) end)
+ local founders=not countsOnly and read(function() return GameMain:GetMod("TWJ_Founders",true) end)
  local rows,seen={},{}
  local partial=count>128
  for i=0,math.min(count,128)-1 do
-  local ok,r,why=pcall(function()return snapshot(a[i],player,body,founders)end)
+  local ok,r,why=pcall(function()return snapshot(a[i],player,body,founders,countsOnly)end)
   if not ok or (not r and not why) then partial=true
   elseif r then
    if seen[r.id] then
-    if seen[r.id]~=r.n then return "本圖編號衝突，名冊未確認。" end
+    if seen[r.id]~=r.n then return nil,"本圖編號衝突，名冊未確認。" end
    else
     seen[r.id]=r.n
     if cmd=="DISCIPLES" or (cmd=="BODY_CHECK" and r.role=="體修")
@@ -132,6 +145,29 @@ local function query(cmd)
   end
  end
  assert(map==X.World.Instance.map and count==number(a.Count))
+ return rows,partial
+end
+local function counts()
+ local rows,partial=collect("DISCIPLES",true)
+ if not rows or partial then return {} end
+ local c={disciples=#rows,body=0,immortal=0,outer=0}
+ local unknown=false
+ for _,r in ipairs(rows) do
+  if r.role=="外門" then c.outer=c.outer+1
+  elseif r.role=="體修" then c.body=c.body+1
+  elseif r.role=="仙修" then c.immortal=c.immortal+1
+  elseif r.role=="內門未分" then unknown=true end
+ end
+ if unknown then c.body=nil c.immortal=nil end
+ return c
+end
+function M:Counts()
+ return read(counts) or {}
+end
+local function query(cmd)
+ if cmd~="DISCIPLES" and cmd~="BODY_CHECK" and cmd~="CULTIVATION_CHECK" then return "不支援此查詢。" end
+ local rows,partial=collect(cmd,false)
+ if not rows then return partial end
  table.sort(rows,function(a,b) if a.rank==b.rank then return a.id<b.id end return a.rank<b.rank end)
  local title=({DISCIPLES="弟子",BODY_CHECK="體修",CULTIVATION_CHECK="仙修"})[cmd]
  local header="本圖"..title.." "..#rows.." 人"..(partial and "（部分未核）" or "")
