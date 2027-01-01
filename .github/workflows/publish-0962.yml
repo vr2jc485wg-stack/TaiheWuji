@@ -1,0 +1,32 @@
+name: Publish TaiheWuji 0.9.62 once
+on:
+  push:
+    branches: ['publish/0.9.62']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.created
+    timeout-minutes: 4
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify release tree and previous release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: vr2jc485wg-stack/TaiheWuji
+        run: |
+          set -eu
+          test "$(gh api repos/$GH_REPO/git/commits/c88d3ca04174d73bea50d34fb2307a831222237f --jq .tree.sha)" = 98e978e4334183cc2bfda6d624616eef88b7b6da
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.61 --jq .object.sha)" = c2815aeff076a6c19e1a8eab6e77011f7899072f
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = 0.9.61
+          test "$(gh api repos/$GH_REPO/git/ref/heads/main --jq .object.sha)" = 5cd6d99c066a4e251fcd591e4ae4453e9884972f
+      - name: Publish and verify 0.9.62
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: vr2jc485wg-stack/TaiheWuji
+        run: |
+          set -eu
+          gh release create 0.9.62 --target c88d3ca04174d73bea50d34fb2307a831222237f --title '太和仙宮 0.9.62 · AI 代理掌門遠端操作診斷' --notes '只啟用 0.9.62，請使用測試存檔副本。太和仙宮寶庫 → 太和研修 → AI代理掌門 62。⑧可離線查生產介面、工坊狀態、配方和隊列。①確認後一鍵自動收發，升級請重新配對，將十二位編號私下告訴站主。前台運行時每 12 秒查詢一次，配對最長四小時。首份全覽包含唯讀診斷及工坊狀態。按需嘗試開原生生產面板或備用工坊概覽，不下單、不改建、不自動確認遊戲事件。配對後向站主回傳匿名數值、診斷碼及工坊、配方和隊列編號與數量。62 僅保留最新報告，無公開讀取入口。⑤停止。離線及線上模擬傳訊已驗證，實機面板仍待 iPad 測試。' --latest
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.62 --jq .object.sha)" = c88d3ca04174d73bea50d34fb2307a831222237f
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = 0.9.62
+          gh release view 0.9.61 --json tagName
