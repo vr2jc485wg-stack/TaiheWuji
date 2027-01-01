@@ -1,0 +1,32 @@
+name: Publish TaiheWuji 0.9.63 once
+on:
+  push:
+    branches: ['publish/0.9.63']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.created
+    timeout-minutes: 4
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify release tree and previous release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: vr2jc485wg-stack/TaiheWuji
+        run: |
+          set -eu
+          test "$(gh api repos/$GH_REPO/git/commits/1a67a1a5e6a09ee358c7b93b32708c91a3a83cb8 --jq .tree.sha)" = 2d9057f7f08bd5a4792496ebc36be1647752061a
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.62 --jq .object.sha)" = c88d3ca04174d73bea50d34fb2307a831222237f
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = 0.9.62
+          test "$(gh api repos/$GH_REPO/git/ref/heads/main --jq .object.sha)" = 5cd6d99c066a4e251fcd591e4ae4453e9884972f
+      - name: Publish and verify 0.9.63
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: vr2jc485wg-stack/TaiheWuji
+        run: |
+          set -eu
+          gh release create 0.9.63 --target 1a67a1a5e6a09ee358c7b93b32708c91a3a83cb8 --title '太和仙宮 0.9.63 · AI 代理掌門智能生產及事件管理' --notes '只啟用 0.9.63，請先另存第 13 天五行八卦測試副本。從太和仙宮寶庫 → 太和研修 → AI代理掌門 63 → ①開啟收發，可另選自動確認指定的「仙友來訪」單一通知。新版本須重新配對，十分鐘內將十二位編號私下告知站主。前台每 12 實秒查詢，最長四小時，⑤停止。③查仙修、體修及施工，⑧查配方與用料。只試算 1 至 20 批，不下生產單。⑦可分區勘察或提出揭霧、保箱清場、建造全宮及補建提案。工程必須在本機核對後確認才會執行。清場會永久移除部分草木及礦岩，施工可能改變地形，不能回滾。配對後按需回傳匿名讀數、用料、事件狀態、分區統計及進度，各版只留最新報告，不傳姓名、原文、逐格座標或存檔。離線模擬已驗證，iPad 計時、辨識及全宮實機施工仍待驗證。' --latest
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.63 --jq .object.sha)" = 1a67a1a5e6a09ee358c7b93b32708c91a3a83cb8
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = 0.9.63
+          gh release view 0.9.62 --json tagName
