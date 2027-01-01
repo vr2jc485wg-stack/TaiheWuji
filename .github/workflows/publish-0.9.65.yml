@@ -1,0 +1,43 @@
+name: Publish TaiheWuji 0.9.65 once
+on:
+  push:
+    branches: ['publish/0.9.65']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.created && github.run_attempt == 1
+    timeout-minutes: 4
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify release tree and previous release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: vr2jc485wg-stack/TaiheWuji
+        run: |
+          set -eu
+          test "$(gh api repos/$GH_REPO/git/commits/bab406dbfa1e9bc43ccdb579528d35a0d0b7b434 --jq .tree.sha)" = f9ba854fff569e4eca021488f526ddf8a650e441
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.64 --jq .object.sha)" = a8a28d6b427c51306b9e5e9298f1ab948f457e44
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = 0.9.64
+          test "$(gh api repos/$GH_REPO/git/ref/heads/main --jq .object.sha)" = 5cd6d99c066a4e251fcd591e4ae4453e9884972f
+      - name: Publish and verify 0.9.65
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: vr2jc485wg-stack/TaiheWuji
+        run: |
+          set -eu
+          test "$(gh api repos/$GH_REPO/git/matching-refs/tags/0.9.65 --jq 'length')" = 0
+          gh release create 0.9.65 --target bab406dbfa1e9bc43ccdb579528d35a0d0b7b434 --title '太和仙宮 0.9.65 · AI 代理掌門全自動修煉及門派改建' --notes '先將第 13 天「五行八卦」另存為副本，停用舊版，只載入 0.9.65。下載 Source code (zip)，選取含 Info.json 的目錄。
+
+          **太和仙宮寶庫 → 全自動託管**。本機修行及原址改建毋須配對，請保持遊戲在前台運行。
+
+          - **① 啟動五人修行**。提拉米蘇優先修煉，無極練鼎爐。無山先查，無天、無渡並行，依各自部位與常用精華淬體、優先稀有詞條，達脫胎停。③ 看進度，⑦ 停止。原版若未顯示選詞卡，請按提示開啟結果頁。仙修突破及歷練需手動，⑧ 逆天開海有傷亡風險，須另行確認。
+          - **② 預覽及改建太和仙宮**。限已揭霧的 192 × 192 原址。確認後直接改地形及建築，按 48 院、2,390 格道路、306 個庭園位置、雙湖、靈水池、麥田和藥田施工。大庫房按現有庫存分類，空台派搬運單。佔位會留置，④ 查進度，⑤ 查原因，⑥ 停止。停止不會撤銷已執行的動作。
+          - **太和研修 → AI代理掌門 65 → ① 一鍵自動收發**。沿用 63 通道及原來的匿名資料範圍。開啟收發不會自動施工、啟動託管或用藥。
+
+          離線模擬、五人聯合測試、改建重跑、分倉與本機收發回歸通過。iPad 真機及實際第 13 天存檔待驗證，不能保證化形天劫結果。' --latest
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.65 --jq .object.sha)" = bab406dbfa1e9bc43ccdb579528d35a0d0b7b434
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = 0.9.65
+          gh release view 0.9.64 --json tagName
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.64 --jq .object.sha)" = a8a28d6b427c51306b9e5e9298f1ab948f457e44
+          test "$(gh api repos/$GH_REPO/git/ref/heads/main --jq .object.sha)" = 5cd6d99c066a4e251fcd591e4ae4453e9884972f
