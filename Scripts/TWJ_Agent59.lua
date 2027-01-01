@@ -230,7 +230,7 @@ end
 local function control(op)
  if op=="once" or op=="auto" or op=="backup" then
   local ok,busy=pcall(function()return GameMain:GetMod("TWJ_Desk61",true):Active() end)
-  if ok and busy then return "61 收發中，請先回掌門 61 按⑤停止。" end
+  if ok and busy then return "62 收發中，請先回掌門 62 按⑤停止。" end
  end
  if op=="stop" then
   stop() failures=0 note="已停止掌門收發，清除配對。保留已處理編號。"
