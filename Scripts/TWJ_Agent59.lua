@@ -228,6 +228,10 @@ local function state()
   "\n已處理至 "..(seen>0 and title(seen,prev) or "無").."\n"..note.."\n⑤可停止。"
 end
 local function control(op)
+ if op=="once" or op=="auto" or op=="backup" then
+  local ok,busy=pcall(function()return GameMain:GetMod("TWJ_Desk61",true):Active() end)
+  if ok and busy then return "61 收發中，請先回掌門 61 按⑤停止。" end
+ end
  if op=="stop" then
   stop() failures=0 note="已停止掌門收發，清除配對。保留已處理編號。"
   return note

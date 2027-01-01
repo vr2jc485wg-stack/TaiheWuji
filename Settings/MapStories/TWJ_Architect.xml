@@ -1499,7 +1499,41 @@ end
 local ok,s=pcall(work,true)
 local result19=ok and s or (changing and "造池未完成，請勿存檔，重讀操作前備份。" or "未能確認地形介面，未改動。")
 if not pcall(function() me:ShowMsgBox(result19,"確認造池") end) then me:TriggerStory("TWJ19_NoResult") end
-end</OKResult></li></Selections></Story><Story Name="TWJ_Agent59Menu" Parent="BaseFillingStory"><DisplayName>AI代理掌門 60</DisplayName><Desc>①②讀取 GitHub 公開只讀指令，對方可見 IP。④看結果。⑧另行配對及授權回傳。預設關閉，讀檔停收。</Desc><Kind>None</Kind><Selections>
+end</OKResult></li></Selections></Story>
+<Story Name="TWJ_Desk61Menu" Parent="BaseFillingStory"><DisplayName>AI代理掌門 61</DisplayName><Desc>①確認後自動收發，首次請用②查編號並告知站主。③本機預覽，④看最近傳訊，⑤可停止。</Desc><Kind>None</Kind><Selections>
+<li><Display>① 一鍵自動收發</Display><OKResult>me:TriggerStory("TWJ_DeskConsent61Menu")</OKResult></li>
+<li><Display>② 連線與配對編號</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Desk61",true):Button("state") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 61") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>③ 本機深度查詢</Display><OKResult>me:TriggerStory("TWJ_DeskLocal61Menu")</OKResult></li>
+<li><Display>④ 最近傳訊</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Desk61",true):Button("last") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 61") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑤ 停止收發</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Desk61",true):Button("stop") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 61") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑥ 本機總覽</Display><OKResult>me:TriggerStory("TWJ_Local59Menu")</OKResult></li>
+<li><Display>⑦ 舊版收發 60</Display><OKResult>me:TriggerStory("TWJ_Agent59Menu")</OKResult></li>
+<li><Display>返回研修</Display><OKResult>me:TriggerStory("TWJ_Craft")</OKResult></li>
+</Selections></Story>
+<Story Name="TWJ_DeskConsent61Menu" Parent="BaseFillingStory"><DisplayName>確認自動收發 61</DisplayName><Desc>首次需報編號，配對最長 4 小時。每 12 秒查詢，按需回傳。配對後向太和站主 ChatGPT Sites 自動傳匿名弟子、修行、建築、資源及備戰數值。平台可見 IP，不傳姓名。可遠端查詢、停止及開生產面板，不下單，不改存檔。</Desc><Kind>None</Kind><Selections>
+<li><Display>取消</Display><OKResult>me:TriggerStory("TWJ_Desk61Menu")</OKResult></li>
+<li><Display>同意並開啟</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Desk61",true):Button("start") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 61") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+</Selections></Story>
+<Story Name="TWJ_DeskLocal61Menu" Parent="BaseFillingStory"><DisplayName>本機深度查詢 61</DisplayName><Desc>只在本機預覽，查詢不會觸發回傳。已開啟的自動收發會繼續運作。</Desc><Kind>None</Kind><Selections>
+<li><Display>① 弟子概況</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Desk61",true):Button("DEEP_PEOPLE") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 61") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>② 修行情況</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Desk61",true):Button("DEEP_BODY") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 61") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>③ 建築狀態</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Desk61",true):Button("DEEP_BUILDING") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 61") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>④ 門派資源</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Desk61",true):Button("DEEP_RESOURCES") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 61") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑤ 蛟龍備戰</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Desk61",true):Button("DEEP_DRAGON") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 61") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑥ 本機下一頁</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Desk61",true):Button("next") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 61") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>返回掌門 61</Display><OKResult>me:TriggerStory("TWJ_Desk61Menu")</OKResult></li>
+</Selections></Story>
+<Story Name="TWJ_Agent59Menu" Parent="BaseFillingStory"><DisplayName>舊版收發 60</DisplayName><Desc>①②讀取 GitHub 公開只讀指令，對方可見 IP。④看結果。⑧另行配對及授權回傳。預設關閉，讀檔停收。</Desc><Kind>None</Kind><Selections>
 <li><Display>① 接收一次</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Agent59",true):Button("once") end)
 if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 60") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
 <li><Display>② 開啟自動接收</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Agent59",true):Button("auto") end)
@@ -1513,7 +1547,7 @@ if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。",
 if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 60") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
 <li><Display>⑦ 狀態與備用接收</Display><OKResult>me:TriggerStory("TWJ_State59Menu")</OKResult></li>
 <li><Display>⑧ 雙向傳訊 60</Display><OKResult>me:TriggerStory("TWJ_Return60Menu")</OKResult></li>
-<li><Display>返回研修</Display><OKResult>me:TriggerStory("TWJ_Craft")</OKResult></li>
+<li><Display>返回掌門 61</Display><OKResult>me:TriggerStory("TWJ_Desk61Menu")</OKResult></li>
 </Selections></Story>
 <Story Name="TWJ_State59Menu" Parent="BaseFillingStory"><DisplayName>接收狀態 60</DisplayName><Desc>①看接收狀態。舊指令重複時可按②經 GitHub API 再查一次，稍後回掌門頁按④。請勿連按。</Desc><Kind>None</Kind><Selections>
 <li><Display>① 查接收狀態</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Agent59",true):Button("state") end)
@@ -1538,7 +1572,8 @@ if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。",
 if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 60") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
 <li><Display>⑦ 本機下一頁</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Agent59",true):Button("localnext") end)
 if not pcall(function() me:ShowMsgBox(ok and v or "L0 掌門腳本未就緒。","代理掌門 60") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
-<li><Display>返回掌門</Display><OKResult>me:TriggerStory("TWJ_Agent59Menu")</OKResult></li>
+<li><Display>返回掌門 61</Display><OKResult>me:TriggerStory("TWJ_Desk61Menu")</OKResult></li>
+<li><Display>返回舊版收發 60</Display><OKResult>me:TriggerStory("TWJ_Agent59Menu")</OKResult></li>
 </Selections></Story>
 <Story Name="TWJ_Return60Menu" Parent="BaseFillingStory"><DisplayName>雙向傳訊 60</DisplayName><Desc>①只測配對。太和站主的 ChatGPT Sites 可見 IP。配對後按⑤或確認⑥才傳日數、弟子分類人數、靈石、設施就緒數及指令編號。無姓名或密碼，非即時聊天。</Desc><Kind>None</Kind><Selections>
 <li><Display>① 申請配對</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Return60",true):Button("pair") end)
@@ -1591,7 +1626,7 @@ me:ShowMsgBox(ok and v or "L0 檢測腳本未就緒","天機傳訊 58")</OKResul
 me:ShowMsgBox(ok and v or "L0 檢測腳本未就緒","天機傳訊 58")</OKResult></li><li><Display>⑤ 停止並清除</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Link54",true):Button("stop") end)
 me:ShowMsgBox(ok and v or "L0 檢測腳本未就緒","天機傳訊 58")</OKResult></li><li><Display>⑥ POST 純文字</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Link54",true):Button("plain") end)
 me:ShowMsgBox(ok and v or "L0 檢測腳本未就緒","天機傳訊 58")</OKResult></li><li><Display>⑦ GitHub PING</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Link54",true):Button("ping") end)
-me:ShowMsgBox(ok and v or "L0 檢測腳本未就緒","天機傳訊 58")</OKResult></li><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_State59Menu")</OKResult></li></Selections></Story><Story Name="TWJ_Craft" Parent="BaseFillingStory"><DisplayName>太和 · 研修</DisplayName><Desc>按需開啟。讀數只供核對。成符和幽淬皆為獨立寶庫操作，請先另存。</Desc><Kind>None</Kind><Selections><li><Display>聚靈與護丹</Display><OKResult>me:TriggerStory("TWJ_Read")</OKResult></li><li><Display>各房風水</Display><OKResult>me:TriggerStory("TWJ_Check")</OKResult></li><li><Display>玄煞吐納室</Display><OKResult>me:TriggerStory("TWJ_Sha")</OKResult></li><li><Display>一鍵成符</Display><OKResult>me:TriggerStory("TWJ_Fu")</OKResult></li><li><Display>單件幽淬</Display><OKResult>me:TriggerStory("TWJ_You")</OKResult></li><li><Display>鎮龍大陣</Display><OKResult>me:TriggerStory("TWJ_DragonLab")</OKResult></li><li><Display>逆天開闢氣海</Display><OKResult>me:TriggerStory("TWJ_QiSea")</OKResult></li><li><Display>AI代理掌門 60</Display><OKResult>me:TriggerStory("TWJ_Agent59Menu")</OKResult></li><li><Display>取消</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Sha" Parent="BaseFillingStory"><DisplayName>50 · 玄煞吐納室</DisplayName><Desc>選建，宮圖 (45,26) 起 7×7，西門。三位站 (47–49,28)。木畫符桌只作風水核心，勿派工。須核對整室大凶，可能降低全派風水。</Desc><Kind>None</Kind><Selections><li><Display>取消</Display><OKResult>do end</OKResult></li><li><Display>只掃描</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
+me:ShowMsgBox(ok and v or "L0 檢測腳本未就緒","天機傳訊 58")</OKResult></li><li><Display>返回</Display><OKResult>me:TriggerStory("TWJ_State59Menu")</OKResult></li></Selections></Story><Story Name="TWJ_Craft" Parent="BaseFillingStory"><DisplayName>太和 · 研修</DisplayName><Desc>按需開啟。讀數只供核對。成符和幽淬皆為獨立寶庫操作，請先另存。</Desc><Kind>None</Kind><Selections><li><Display>聚靈與護丹</Display><OKResult>me:TriggerStory("TWJ_Read")</OKResult></li><li><Display>各房風水</Display><OKResult>me:TriggerStory("TWJ_Check")</OKResult></li><li><Display>玄煞吐納室</Display><OKResult>me:TriggerStory("TWJ_Sha")</OKResult></li><li><Display>一鍵成符</Display><OKResult>me:TriggerStory("TWJ_Fu")</OKResult></li><li><Display>單件幽淬</Display><OKResult>me:TriggerStory("TWJ_You")</OKResult></li><li><Display>鎮龍大陣</Display><OKResult>me:TriggerStory("TWJ_DragonLab")</OKResult></li><li><Display>逆天開闢氣海</Display><OKResult>me:TriggerStory("TWJ_QiSea")</OKResult></li><li><Display>AI代理掌門 61</Display><OKResult>me:TriggerStory("TWJ_Desk61Menu")</OKResult></li><li><Display>取消</Display><OKResult>do end</OKResult></li></Selections></Story><Story Name="TWJ_Sha" Parent="BaseFillingStory"><DisplayName>50 · 玄煞吐納室</DisplayName><Desc>選建，宮圖 (45,26) 起 7×7，西門。三位站 (47–49,28)。木畫符桌只作風水核心，勿派工。須核對整室大凶，可能降低全派風水。</Desc><Kind>None</Kind><Selections><li><Display>取消</Display><OKResult>do end</OKResult></li><li><Display>只掃描</Display><OKResult>if not pcall then me:TriggerStory("TWJ19_NoCall") else
 local built,placed,blocked,ready=0,0,{},0
 local function run()
  local X=CS.XiaWorld

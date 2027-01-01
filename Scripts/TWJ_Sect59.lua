@@ -1,4 +1,4 @@
--- 0.9.60. Local read-only snapshots. No calls into build or ward action handlers.
+-- 0.9.61. Local read-only snapshots. No calls into build or ward action handlers.
 local M=GameMain:NewMod("TWJ_Sect59")
 local X=CS.XiaWorld
 local function read(f,...)
@@ -81,8 +81,8 @@ local function inspect(c,t,x,y,name)
  local b=t:GetThingAtGrid(k,ty)
  if not b then return "未見" end
  if number(b.Key)~=k or assert(b.def.Name)~=name then return "不符" end
- if assert(b.BuildingState)~=assert(X.g_emBuildingState.Working) then return "未就緒" end
- return "就緒"
+ if assert(b.BuildingState)~=assert(X.g_emBuildingState.Working) then return "未就緒",b,k end
+ return "就緒",b,k
 end
 local seat="Building_MagicCushion"
 local sites={
@@ -128,10 +128,11 @@ function M:Counts()
  if ok and c then return c end
  return {}
 end
-local function enemies(t)
+local function enemies(t,bounded)
  local uncertain=false
  local function match(n)
   if not n then uncertain=true return false end
+  if bounded and n.IsValid==false then return false end
   if n.RaceDefName==nil then uncertain=true return false end
   if n.RaceDefName~="Boss_Long" or n.IsDeath==true or n.IsCorpse==true or n.IsPart==true
    or n.IsBoss==false or n.IsEnemyThing==false then return false end
@@ -141,7 +142,9 @@ local function enemies(t)
   uncertain=true
   return false
  end
- local a=t:GetNpcsLua(match)
+ -- Deep reports use the count-checked live list, never a whole-map callback.
+ local a
+ if bounded then a=t.m_lisNpcs else a=t:GetNpcsLua(match) end
  local size=number(a.Count)
  if size>256 then return end
  for i=0,size-1 do
@@ -149,11 +152,12 @@ local function enemies(t)
  end
  if not uncertain then return "未見" end
 end
+local flags={{59,33},{59,39},{64,33},{64,39}}
 local function dragon(t)
  local c=read(grid)
  local tower=read(inspect,c,t,62,36,"Building_Tower")
  local ready,unknown=0,0
- for _,xy in ipairs({{59,33},{59,39},{64,33},{64,39}})do
+ for _,xy in ipairs(flags)do
   local flag=read(inspect,c,t,xy[1],xy[2],"Building_Flag1")
   if flag=="就緒" then ready=ready+1 elseif flag=="？" then unknown=unknown+1 end
  end
@@ -165,7 +169,183 @@ local function dragon(t)
   "未查洞穴或冷卻，未開陣。"
  },"\n")
 end
+
+-- Deep report v61. Never put native objects, names, raw enum values, keys or
+-- exception text into rows. Each optional reading fails independently.
+local function snapshot(fn)
+ local ok,rows=pcall(function()
+  if GameMain.IsLoading and GameMain:IsLoading() then return end
+  local w=assert(X.World.Instance)
+  local m=assert(w.map)
+  local t=assert(m.Things)
+  local r=fn(w,m,t)
+  if GameMain.IsLoading and GameMain:IsLoading() then return end
+  if w==X.World.Instance and m==w.map and t==m.Things then return r end
+ end)
+ return ok and rows or {}
+end
+local function cell(fn,...)
+ local ok,v=pcall(fn,...)
+ if ok and type(v)=="number" and v>=-2147483647 and v<=2147483647 and v%1==0 then return v end
+ return "x"
+end
+local function bit(v)
+ if v==true then return 1 elseif v==false then return 0 end
+end
+local function tenth(v)
+ local n=v+0
+ if type(n)~="number" or not (math.abs(n)<=214748364.7) then return end
+ if n<0 then return math.ceil(n*10-0.5) end
+ return math.floor(n*10+0.5)
+end
+local states={["未見"]=0,["就緒"]=1,["未就緒"]=2,["不符"]=3}
+local stateLabel={[0]="未見","就緒","未就緒","不符",x="？"}
+local function probe(c,t,x,y,name)
+ local ok,v,b,k=pcall(inspect,c,t,x,y,name)
+ if ok and (not b or read(function() return b.IsValid end)~=false) then return states[v] or "x",b,k end
+ return "x"
+end
+-- One southwest wall sample per original courtyard, shared by the seats
+-- in 42 and the two benches in 17. A roof style on a wall says nothing
+-- about complete roof coverage, the current room boundary or relocation.
+local walls={[42]={51,95},[14]={67,34},[17]={68,26},[2]={24,47},[6]={12,26},[19]={84,35},[20]={95,35}}
+local function roof(c,t,room)
+ local xy=walls[room]
+ local state,b=probe(c,t,xy[1],xy[2],"Wall")
+ if state~=1 then return end
+ local d,s=b.RoofDef,b.RoofStuff
+ if type(d)~="string" or type(s)~="string" then return end
+ if d=="" and s=="" then return 0 end
+ if d=="WoodRoof" and s=="Item_WoodLeftover" then return 1 end
+ return 2
+end
+local ranks={Worst=-3,VeryBad=-2,Bad=-1,None=0,Good=1,VeryGood=2,Best=3}
+local function rank(room)
+ local value=room.FengShui
+ if value==nil then return end
+ local name=tostring(value)
+ local k=name:match("^XiaWorld%.g_emFengshuiRank%.(%a+)$") or name:match("^g_emFengshuiRank%.(%a+)$") or name
+ if ranks[k] then return ranks[k] end
+ local enum=X.g_emFengshuiRank
+ local found
+ for key,code in pairs(ranks) do
+  if value==enum[key] then
+   if found then return end
+   found=code
+  end
+ end
+ return found
+end
+local function player(b) return bit(b.IsPlayerThing) end
+local function inRoom(b)
+ local r=b.AtRoom
+ if r==false then return 0 end
+ if type(r)=="table" or type(r)=="userdata" then return 1 end
+ -- A missing binding and a null room can both appear as nil on iPad.
+end
+local function climate(m,k) return tenth(m:GetTemperature(k)) end
+local function ling(m,k) return tenth(m:GetLing(k)) end
+local function feng(b) return rank(b.AtRoom) end
+local function buildingRows(w,m,t)
+ local c=read(grid)
+ local rows,roofs={},{}
+ for _,group in ipairs(sites) do
+  for j=2,#group do
+   local a=group[j]
+   local idx=#rows+1
+   local room=tonumber(a[1]:match("^%d+"))
+   if not roofs[room] then roofs[room]=cell(roof,c,t,room) end
+   local state,b,k=probe(c,t,a[2],a[3],a[4])
+   local row={idx,state,"x","x",roofs[room],"x","x","x"}
+   if b and k then
+    row[3],row[4]=cell(player,b),cell(inRoom,b)
+    row[6],row[7],row[8]=cell(climate,m,k),cell(ling,m,k),cell(feng,b)
+   end
+   rows[idx]=row
+  end
+ end
+ return rows
+end
+-- Fixed item names also used by TWJ_Order. Warehouse amounts are not
+-- identical to map-wide consumable amounts, which the ward tests separately.
+local inventory={
+ {"LingStone","靈石"},{"Wood","原木"},{"JadeBlock","玉石磚"},{"LingCrystalBlock","靈晶磚"},
+ {"DarksteelBlock","玄鐵錠"},{"MarbleBlock","大理石磚"},{"BrownRockBlock","棕石磚"},{"LingWoodBlock","靈木料"},
+ {"Healroot","藥草"},{"Ginseng","人參"},{"GanodermaLucidum","芝草"},{"RedGinseng","赤參"},
+ {"PurpleGanodermaLucidum","紫芝"},{"Dan_SanHuaHuangJing","三花黃精丸"},{"Dan_Restore","歸源散"},{"Dan_CalmDown","清心丹"}
+}
+local function amount(w,id) return number(w.Warehouse:GetItemCount("Item_"..id)) end
+local function resourceRows(w)
+ local row={}
+ for i,p in ipairs(inventory) do row[i]=cell(amount,w,p[1]) end
+ return {row}
+end
+local function dragonRows(w,m,t)
+ local c=read(grid)
+ local enemy=({["發現"]=1,["未見"]=0})[read(enemies,t,true)] or "x"
+ local tower=probe(c,t,62,36,"Building_Tower")
+ local row={enemy,tower}
+ local any=0
+ for i,xy in ipairs(flags) do
+  local v=probe(c,t,xy[1],xy[2],"Building_Flag1")
+  row[i+2]=v
+  if v==1 then any=1 elseif v=="x" and any==0 then any="x" end
+ end
+ row[7]=({["足"]=1,["不足"]=0})[read(funds,t)] or "x"
+ -- Ward11 needs a tower and at least one flag. This is a partial check,
+ -- never authority to activate. A definite failure dominates unknowns.
+ row[8]=1
+ for _,v in ipairs({enemy,tower,any,row[7]}) do
+  if v=="x" then row[8]="x" elseif v~=1 then row[8]=0 break end
+ end
+ return {row}
+end
+function M:BuildingsDeep() return snapshot(buildingRows) end
+function M:ResourcesDeep() return snapshot(resourceRows) end
+function M:DragonDeep() return snapshot(dragonRows) end
+local yes={[0]="否","是",x="？"}
+local rankLabel={[-3]="大凶",[-2]="凶",[-1]="小凶",[0]="無","小吉","吉","大吉",x="？"}
+local roofLabel={[0]="空","木頂相符","異樣",x="？"}
+local function dec(v) return v=="x" and "？" or string.format("%.1f",v/10) end
+local function buildingPages(rows)
+ if not rows[1] then return "本圖尚未就緒。" end
+ local pages={"原位抽查 12 件，？為未核。\n每院只查西南角牆的屋頂設定。\n溫度及靈氣讀設備格，風水讀房間。\n未檢查全屋覆蓋、移位或產量。"}
+ for i,r in ipairs(rows) do
+  local site=sites[math.ceil(i/4)][(i-1)%4+2]
+  pages[#pages+1]=table.concat({
+   site[1].."　"..stateLabel[r[2]],
+   "本門 "..yes[r[3]].."　室內 "..yes[r[4]],
+   "角牆 "..roofLabel[r[5]].."　房風水 "..rankLabel[r[8]],
+   "格溫 "..dec(r[6]).."　靈氣 "..dec(r[7])
+  },"\n")
+ end
+ return pages
+end
+local function resourcePages(rows)
+ if not rows[1] then return "倉庫尚未就緒。" end
+ local pages={}
+ for i=1,#inventory,4 do
+  local lines={"倉庫數量 · ？為未核"}
+  for j=i,i+3 do
+   local n=rows[1][j]
+   lines[#lines+1]=inventory[j][2].." "..(n=="x" and "？" or n)
+  end
+  pages[#pages+1]=table.concat(lines,"\n")
+ end
+ return pages
+end
+local function dragonPages(rows)
+ local r=rows[1]
+ if not r then return "本圖尚未就緒。" end
+ return {
+  "敵方蛟龍本體 "..yes[r[1]].."　鎮塔 "..stateLabel[r[2]].."\n原位龍旗　西南 "..stateLabel[r[3]].."　西北 "..stateLabel[r[4]].."\n原位龍旗　東南 "..stateLabel[r[5]].."　東北 "..stateLabel[r[6]].."\n本圖千靈石足夠 "..yes[r[7]],
+  "四項條件齊備 "..yes[r[8]].."\n敵龍、鎮塔、至少一旗及千靈石。\n未查冷卻、技能及殘留狀態。\n只讀，未開陣或扣費。"
+ }
+end
 function M:Query(cmd)
+ if cmd=="DEEP_BUILDING" then return buildingPages(self:BuildingsDeep()) end
+ if cmd=="DEEP_RESOURCES" then return resourcePages(self:ResourcesDeep()) end
+ if cmd=="DEEP_DRAGON" then return dragonPages(self:DragonDeep()) end
  local w=X.World.Instance
  if not w or not w.map or not w.map.Things then return "本圖尚未就緒。" end
  local t=w.map.Things
