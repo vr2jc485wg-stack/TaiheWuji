@@ -289,7 +289,7 @@ local function healingReport()
   next(burns) and "目前有五臟內焚，請查傷勢。不會再次治療。" or "目前五臟未見內焚。")
 end
 
-local function full(cmd)
+local function full(cmd,expected)
  token=nil
  if cmd=="chart" then
   if not logbook.bundle or logbook.phase~="done" then return summary() end
@@ -304,6 +304,7 @@ local function full(cmd)
  local map=X.World.Instance.map
  local n=owner(map)
  local z=snapshot(n)
+ if expected then check(n==expected and z[2]==0,"無極身分或純陽有變，未開海。") end
  beforeLast(n)
  local b0=check(base(n),"未讀到根本靈氣。")
  local m0=n.MaxLing
@@ -574,6 +575,16 @@ function M:Button(cmd,count)
  if cmd=="inspect" then return "未能讀取雙丹資料，請核對無極及功法。" end
  if logbook.phase then return "驗收或扣款未核實，可能已用藥，勿重按。請讀回操作前的測試檔。" end
  if tostring(v):find("lua:",1,true) then return "服丹介面不支援，停止操作。"end
+ return tostring(v)
+end
+-- One explicit local confirmation only. Pin the exact founder; all native
+-- dosage, one-use, inventory, health and postcondition checks still apply.
+function M:Confirmed65(n)
+ if not n then return "無極未核，未開海。" end
+ local ok,v=pcall(full,"bundle",n)
+ if ok then return v end
+ if logbook.phase then return "可能已用藥，請讀回測試副本，勿重按。" end
+ if tostring(v):find("lua:",1,true) then return "開海介面未核。" end
  return tostring(v)
 end
 function M:OnSave()return {phase=logbook.phase,note=logbook.note,trace=logbook.trace,uid=logbook.uid,count=logbook.count,before=logbook.before,bundle=logbook.bundle,chart=logbook.chart,healed=logbook.healed}end

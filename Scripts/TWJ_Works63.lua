@@ -40,7 +40,7 @@ local function same(s)
  return w and w.map==s.map and w.n==s.n and w.g==s.g and w.e==s.e
 end
 local function free(e)
- return not(e.active or e.repair42 or e.plan42 or e.survey35 or e.pending27 or e.details29 or e.jade26 or e.work41)
+ return not(e.remodel65 or e.active or e.repair42 or e.plan42 or e.survey35 or e.pending27 or e.details29 or e.jade26 or e.work41)
 end
 -- Smart22 does not consume invalid markers. Its old stop/preview/confirm paths
 -- clear at least one; loss of either revokes the private authorization here.

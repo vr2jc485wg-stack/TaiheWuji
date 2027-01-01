@@ -48,7 +48,7 @@ end
 local function labelId(id)
  return type(id)=="string" and #id<=128 and id:match("^QuenchingLabel_[%w_]+$")~=nil
 end
-local function catalog(pm)
+local function catalog(pm,kind)
  local defs=pm.s_mapBodyQuenchingLabelDefs
  local count=defs.Count
  if not int(count,1,1024) then return nil end
@@ -59,8 +59,13 @@ local function catalog(pm)
    if seen>count then return nil end
    local name=d.DisplayName
    if type(name)=="string" and name~="" then
-    -- Distinct IDs can have identical titles (e.g. 原祖化).
-    if names[name]~=nil or not labelId(id) then names[name]=false else names[name]=id end
+    -- The three ancestor definitions share the same display name.
+    -- Auto mode has already verified this exact part against native body data.
+    -- Only filter its two impossible variants; other collisions remain ambiguous.
+    local code=type(id)=="string" and id:match("^QuenchingLabel_Lv4_([BFO])01_All$")
+    if not code or not kind or code==kind:sub(1,1) then
+     if names[name]~=nil or not labelId(id) then names[name]=false else names[name]=id end
+    end
    end
   end
  end
@@ -91,7 +96,7 @@ local function identify(card,scan)
  end
  local pm=CS.XiaWorld.PracticeMgr
  if id==nil then
-  if not scan.names then scan.names=catalog(pm) end
+  if not scan.names then scan.names=catalog(pm,scan.kind) end
   id=scan.names and scan.names[name]
  end
  if not labelId(id) or (amount and lv and amount~=lv) then return nil end
@@ -106,7 +111,7 @@ local function focused(root)
   and root.modalWaiting==false and root.hasAnyPopup==false
   and not (GameMain.IsLoading and GameMain:IsLoading())
 end
-local function inspect(n,key,reveal)
+local function inspect(n,key,reveal,kind)
  local r=CS.FairyGUI.GRoot.inst
  if not focused(r) then return "wait","等候介面空閒" end
  local w=r:GetTopWindow()
@@ -118,7 +123,7 @@ local function inspect(n,key,reveal)
  local count=list.numItems
  if not ready(pane) or not ready(list) or count==0 then return "wait","等候詞條載入" end
  if not int(count,1,24) or count~=list.numChildren then return "hold","詞條列表未核" end
- local s={win=w,n=n,key=key,list=list,cards={},offers={},stamp=CS.UnityEngine.Time.realtimeSinceStartup,
+ local s={kind=kind,win=w,n=n,key=key,list=list,cards={},offers={},stamp=CS.UnityEngine.Time.realtimeSinceStartup,
           frame=get(CS.UnityEngine.Time,"frameCount")}
  local hidden=false
  for i=1,count do
@@ -155,11 +160,11 @@ local function same(a,b)
  end
  return true
 end
-local function try(t,n,key,choose)
+local function try(t,n,key,choose,kind)
  local a=t.last
  t.last=nil
  if not n or type(key)~="string" or key=="" then return "hold","目標未核" end
- local b,msg=inspect(n,key,true)
+ local b,msg=inspect(n,key,true,kind)
  if type(b)~="table" then return b,msg end
  if not same(a,b) or b.stamp-a.stamp>2 or b.stamp<a.stamp then
   t.last=b
@@ -171,7 +176,7 @@ local function try(t,n,key,choose)
  end
  local i=choose(b.offers)
  if not int(i,1,#a.offers) then return "hold","沒有符合設定的詞條" end
- local c=inspect(n,key,false)
+ local c=inspect(n,key,false,kind)
  if type(c)~="table" or not same(a,c) or session~=t then return "hold","詞條已變，請手選" end
  local link=c.cards[i].onClick
  if not link or not link.Call or link.isEmpty~=false or link.isDispatching~=false then return "hold","詞條按鍵未核" end
@@ -185,11 +190,11 @@ function M:IsTarget(n,part)
  local w=CS.FairyGUI.GRoot.inst:GetTopWindow()
  return w~=nil and w:GetType().Name=="Wnd_BodyRollLabel" and owned(w,n,part)
 end
-function M:Try(n,part,choose)
+function M:Try(n,part,choose,kind)
  local t=session
  if t.fired or t.busy then return "hold","已處理或正在確認，勿重試" end
  t.busy=true
- local ok,status,msg,id=pcall(try,t,n,part,choose)
+ local ok,status,msg,id=pcall(try,t,n,part,choose,kind)
  t.busy=false
  if not ok then t.last=nil return "hold","無法核實詞條介面，請手選" end
  return status,msg,id

@@ -1,0 +1,34 @@
+﻿<Stories><List>
+<Story Name="TWJ_Auto65Menu" Parent="BaseFillingStory"><DisplayName>全自動託管 65</DisplayName><Desc>先另存副本。① 直接啟動五人，最長四小時。體修會消耗精華、永久選詞，無劫且三讀皆滿才試突破。仙修不自動突破或開海。② 須另確認。</Desc><Kind>None</Kind><Selections>
+<li><Display>① 啟動五人修行</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Qi64",true):Auto65("start").."\n"..GameMain:GetMod("TWJ_Temper64",true):Auto65("start") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "未能核實，請查進度，勿連按。","五人託管 65") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>② 預覽及改建太和仙宮</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Estate65",true):Button("preview") end)
+if ok and v==true then me:TriggerStory("TWJ_Confirm65Menu")
+elseif not pcall(function() me:ShowMsgBox(ok and v or "無法預覽，未施工。","五行八卦改建 65") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>③ 五人進度</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Qi64",true):Auto65("status").."\n"..GameMain:GetMod("TWJ_Temper64",true):Auto65("status") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "未能核實，請查進度，勿連按。","五人託管 65") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>④ 改建進度</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Estate65",true):Button("status") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "未能核實，請查進度，勿連按。","五行八卦改建 65") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑤ 留置項目</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Estate65",true):Button("detail") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "未能核實，請查進度，勿連按。","五行八卦改建 65") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑥ 停止改建</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Estate65",true):Button("stop") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "未能核實，請查進度，勿連按。","五行八卦改建 65") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑦ 停止五人修行</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Qi64",true):Auto65("stop").."\n"..GameMain:GetMod("TWJ_Temper64",true):Auto65("stop") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "未能核實，請查進度，勿連按。","五人託管 65") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑧ 無極逆天開海須知</Display><OKResult>me:TriggerStory("TWJ_Sea65Menu")</OKResult></li>
+<li><Display>⑨ 個人管理與總覽</Display><OKResult>me:TriggerStory("TWJ_Manage64Menu")</OKResult></li>
+</Selections></Story>
+<Story Name="TWJ_Confirm65Menu" Parent="BaseFillingStory"><DisplayName>太和仙宮 · 原址改建</DisplayName><Desc>先備份。按原址核對 48 院、補建空院、鋪路 2390 格、庭園 306 點，另建雙湖、金蓮池、藥田麥田及分倉陳列。會直接改地形、建物及搬運庫存，停止不能撤銷。佔位留置。</Desc><Kind>None</Kind><Selections>
+<li><Display>取消</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Estate65",true):Button("stop") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "未能核實，請查進度，勿連按。","五行八卦改建 65") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>查地標與分倉，暫不施工</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Estate65",true):Button("inspect") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "未能核實，請查進度，勿連按。","五行八卦改建 65") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>已另存副本，確認本圖施工</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Estate65",true):Button("confirm") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "未能核實，請查進度，勿連按。","五行八卦改建 65") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+</Selections></Story>
+<Story Name="TWJ_Sea65Menu" Parent="BaseFillingStory"><DisplayName>無極 · 逆天開海</DisplayName><Desc>獨立高風險選項。一次扣 1,000 靈石，無極使用十二階全套 43 件，會有耐藥、火傷、爆體或死亡風險。中斷不能回復，須另存副本。五人託管毋須開海。</Desc><Kind>None</Kind><Selections>
+<li><Display>返回，不開海</Display><OKResult>me:TriggerStory("TWJ_Auto65Menu")</OKResult></li>
+<li><Display>已備份，確認無極開海一次</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Qi64",true):Auto65("sea") end)
+if not pcall(function() me:ShowMsgBox(ok and v or "未能核實，請查進度，勿連按。","無極 · 逆天開海") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+</Selections></Story>
+</List></Stories>

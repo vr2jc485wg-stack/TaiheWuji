@@ -63,6 +63,7 @@ local function layouts(c)
   x=x+o y=y+o
   local j=job(i==30 and "太和正殿" or "院"..i,"rooms")
   j.hall=i==30
+  j.rx,j.ry,j.rw,j.rh=x,y,w,h -- door apron stays in j.cells but outside the room
   local function add(t,u,v)
    local a=defs[t]
    j.parts[#j.parts+1]={cell(c,j,x+u,y+v),a[1],a[2],dirs[a[3]]}
@@ -1999,7 +2000,8 @@ local function place41(c,a)
  if not ok then error(b) end
  return b
 end
-function M:Place42(k,name,map,stuff,dir)
+function M:Place42(k,name,map,stuff,dir,owner)
+ assert(not self.remodel65 or self.remodel65==owner)
  assert(not self.repair42 and not self.active and map==X.World.Instance.map)
  self.plan42=nil
  return place41({mgr=X.ThingMgr.Instance,map=map},{k,name,stuff,dir})
@@ -2110,6 +2112,7 @@ local function request41(w,r,slot)
  return "加入結果未核實。請先查隊列，勿重複下單。"
 end
 function M:Workshop41(op)
+ if self.remodel65 then return "請先等逐格改建完成。" end
  if self.active or self.repair42 then return "請先等營造結束。" end
  local map=X.World.Instance.map
  if not home(map) then self.work41=nil return "未確認無極在場。" end
@@ -3130,6 +3133,7 @@ local function raise42()
   (level>=target and "。請重開建造欄核對。" or "。已到單次上限，等級仍不足。")
 end
 function M:Service42(op)
+ if self.remodel65 then return "逐格改建中。" end
  if op=="status" then return self.repair42 and result(self.repair42) or self.last or "尚未修復。" end
  if self.active or self.repair42 then return "請先等本次工程結束。" end
  local map=X.World.Instance.map
@@ -3149,6 +3153,7 @@ function M:Service42(op)
 end
 end
 function M:Smart22(op,scope)
+ if self.remodel65 and op~="status" then return "逐格改建中，請先到全自動託管查看或停止。" end
  if self.repair42 then
   if op=="status" then return self:Service42("status") end
   if op=="stop" then
@@ -3160,7 +3165,7 @@ function M:Smart22(op,scope)
  end
  if op~="status" then self.plan42=nil end
  if op=="status" then return self.active and summary(self.active) or self.last or "尚未驗收。" end
- if op=="stop" then self.survey35=nil end
+ if op=="stop" then self.survey35=nil self.work41=nil self.jade26=nil end
  if op=="stop" and self.active and (self.active.wait30 or self.active.verify35 or self.active.pending37 or (self.active.yard38 and (self.active.yard38.wait or self.active.pave38.wait))) then
   self.pending27=nil
   return finish("已停，最後一項未核實。勿存檔，重讀備份。")
@@ -3493,3 +3498,26 @@ function M:OnLoad(d) self.plan42=nil self.repair42=nil self.work41=nil self.pend
 end
 function M:OnAfterLoad() self.plan42=nil self.repair42=nil self.work41=nil self.pending27=nil self.details29=nil self.jade26=nil self.survey35=nil self.loaded=true self.active=nil end
 function M:OnLeave() self.plan42=nil self.repair42=nil self.work41=nil self.pending27=nil self.details29=nil self.jade26=nil self.survey35=nil self.active=nil self.last=nil self.tick=0 self.loaded=false self.revealed=false self.debug22=nil end
+
+-- Share the original directions and footprints without starting a clearance job.
+function M:Layout65(map)
+ local g=X.GridMgr.Inst
+ assert(map==X.World.Instance.map and num(g.Size)==192 and num(g.GridCount)==36864 and home(map))
+ local c={map=map,g=g,n=192,o=34,scope="all",fixed={},res={}}
+ layouts(c)
+ return c.fixed
+end
+
+-- Reuse the gate's hollow collider lookup. The caller has proved the
+-- footprint was empty. Only inspect newly placed structures for pending
+-- materials. Never remove delivery or manufacturing orders here.
+function M:Gate65(map,j,b,owner)
+ assert(self.remodel65 and self.remodel65==owner and map==X.World.Instance.map)
+ return gate39({map=map,T=X.g_emThingType},{j=j,i=1},b)
+end
+function M:Delivery65(b,owner)
+ assert(self.remodel65 and self.remodel65==owner and b.IsValid and b.IsPlayerThing==true)
+ if b.CheckCommandSingle and b:CheckCommandSingle("Build",false) then return false end
+ if not b.Bag then return not (type(b.WaittingItem)=="string" and b.WaittingItem:find("%S")) end
+ return inspect39(b)=="clear"
+end

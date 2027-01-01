@@ -121,7 +121,7 @@ local function diagnostic(cmd)
   else
    local ok,v=pcall(function()return GameMain:GetMod(shop,true):Summary() end)
    if not ok or type(v)~="string" or #v==0 then v="暫時讀不到工坊資料，請查掌門⑧。" end
-   d[13],d[15]=invoke(function()return ctx:ShowMsgBox(v,"工坊概覽 64 · 只讀") end)
+   d[13],d[15]=invoke(function()return ctx:ShowMsgBox(v,"工坊概覽 65 · 只讀") end)
   end
  end
  return d
@@ -386,7 +386,7 @@ local function step(manual)
   s.ref,s.token,s.due=ref,token,t+12
   note="請在 10 分鐘內將編號告訴站主。"
   if not manual then pcall(function()
-   (WorldLua or world):ShowMsgBox("配對編號 "..ref.."\n"..note.."\n毋須輸入密碼，之後自動收發。","代理掌門 64")
+   (WorldLua or world):ShowMsgBox("配對編號 "..ref.."\n"..note.."\n毋須輸入密碼，之後自動收發。","代理掌門 65")
   end) end
  elseif r.op=="poll" then
   return accept(s,v,t)
