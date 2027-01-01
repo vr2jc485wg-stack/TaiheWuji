@@ -141,7 +141,7 @@ end
 local function control(op)
  if op=="pair" or op=="auto" or op=="send" then
   local ok,busy=pcall(function()return GameMain:GetMod("TWJ_Desk61",true):Active() end)
-  if ok and busy then return "62 收發中，請先回掌門 62 按⑤停止。" end
+  if ok and busy then return "63 收發中，請先回掌門 63 按⑤停止。" end
  end
  if op=="stop" then return reset("已停回傳並清除本機配對。") end
  poll()

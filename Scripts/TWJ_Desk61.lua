@@ -1,14 +1,15 @@
 -- Paired, on-demand queries. No persisted sessions, game text or remote Lua.
 local M=GameMain:NewMod("TWJ_Desk61")
-local base="https://taihe-wuji-relay-60.curvedheron17.chatgpt.site/v62/"
+local base="https://taihe-wuji-relay-60.curvedheron17.chatgpt.site/v63/"
 local people,sect="TWJ_People59","TWJ_Sect59"
-local localOps={DIAG=true,WORKSHOP="TWJ_Shop62",RECIPES="TWJ_Shop62",QUEUE="TWJ_Shop62",DEEP_PEOPLE=people,DEEP_BODY=people,DEEP_BUILDING=sect,DEEP_RESOURCES=sect,DEEP_DRAGON=sect}
+local localOps={MATERIALS="TWJ_Shop62",SOURCES="TWJ_Shop62",TRAIN63="TWJ_Advisor63",BUILD63="TWJ_Advisor63",DIAG=true,WORKSHOP="TWJ_Shop62",RECIPES="TWJ_Shop62",QUEUE="TWJ_Shop62",DEEP_PEOPLE=people,DEEP_BODY=people,DEEP_BUILDING=sect,DEEP_RESOURCES=sect,DEEP_DRAGON=sect}
 local specs={
  {"BUILDING","F",sect,"BuildingsDeep",8,12},{"RESOURCES","R",sect,"ResourcesDeep",16,1},
  {"DRAGON","D",sect,"DragonDeep",8,1},{"BODY","B",people,"BodyDeep",18,40},
  {"PEOPLE","P",people,"Deep",18,40}
 }
-local allowed={DIAG=true,BUTTON=true,PREVIEW=true,ALL=true,STATUS=true,STOP=true,PANEL=true}
+local works={REVEAL=true,CLEAR=true,BUILD=true,PATCH=true,WORKS=true}
+local allowed={SURVEY=true,MAP=true,EVENTS=true,DIAG=true,BUTTON=true,PREVIEW=true,ALL=true,STATUS=true,STOP=true,PANEL=true}
 for _,s in ipairs(specs) do allowed[s[1]]=true end
 local session,req,pages,page,localMap
 local note,last="自動收發關閉。","尚無回執。"
@@ -32,7 +33,16 @@ local function dispose(abort)
  if abort then pcall(function() r.q:Abort() end) end
  pcall(function() r.q:Dispose() end)
 end
+local function events(method,arg)
+ local ok,v=pcall(function()
+  local m=GameMain:GetMod("TWJ_Event63",true)
+  return m[method](m,arg)
+ end)
+ if ok then return v end
+end
 local function stop(msg)
+ events("Stop")
+ pcall(function() GameMain:GetMod("TWJ_Works63",true):EndRemote() end)
  dispose(true)
  session=nil
  note=msg or "已停止收發，配對已清除。"
@@ -111,7 +121,7 @@ local function diagnostic(cmd)
   else
    local ok,v=pcall(function()return GameMain:GetMod(shop,true):Summary() end)
    if not ok or type(v)~="string" or #v==0 then v="暫時讀不到工坊資料，請查掌門⑧。" end
-   d[13],d[15]=invoke(function()return ctx:ShowMsgBox(v,"工坊概覽 62 · 只讀") end)
+   d[13],d[15]=invoke(function()return ctx:ShowMsgBox(v,"工坊概覽 63 · 只讀") end)
   end
  end
  return d
@@ -131,9 +141,9 @@ local function actionText(d)
   "\n備用 "..labels[d[13]].."　代碼 "..d[14].."/"..d[15].."/"..d[16].."\n畫面須實機確認。"
 end
 local function detail(cmd)
- if cmd=="WORKSHOP" or cmd=="RECIPES" or cmd=="QUEUE" then return cmd,0 end
+ if cmd=="WORKSHOP" or cmd=="RECIPES" or cmd=="QUEUE" or cmd=="SOURCES" then return cmd,0 end
  local mode,j=cmd:match("^([A-Z]+)([1-9]%d?)$")
- if (mode=="RECIPES" or mode=="QUEUE") and tonumber(j)>=2 and tonumber(j)<=32 then
+ if (mode=="RECIPES" or mode=="QUEUE" or mode=="SOURCES") and tonumber(j)>=2 and tonumber(j)<=32 then
   return mode,(tonumber(j)-1)*64
  end
 end
@@ -181,14 +191,63 @@ local function shopWire(mode,offset)
  if not ok or type(data)~="table" or type(data.rows)~="table" then
   return row("H",{0,1,offset},3)
  end
- local tag=({WORKSHOP="W",RECIPES="K",QUEUE="Q"})[mode]
+ local tag=({WORKSHOP="W",RECIPES="K",QUEUE="Q",SOURCES="U"})[mode]
  local list={row("H",{data.total,data.partial,offset},3)}
  for i=1,math.min(#data.rows,mode=="WORKSHOP" and 24 or 64) do
   list[#list+1]=row(tag,data.rows[i],5)
  end
  return table.concat(list,";")
 end
+-- PLAN + two-digit workshop + four-digit menu position + two-digit order count.
+-- The only entry point is a read-only simulation, never a game production action.
+local function planArgs(cmd)
+ local a,b,c=cmd:match("^PLAN(%d%d)(%d%d%d%d)(%d%d)$")
+ if not a then return end
+ a,b,c=tonumber(a),tonumber(b),tonumber(c)
+ if a>=1 and a<=24 and b>=1 and b<=2048 and c>=1 and c<=20 then return a,b,c end
+end
+local function preview(a,b,c)
+ local ok,v=pcall(function()return GameMain:GetMod(shop,true):Plan(a,b,c) end)
+ if not ok or type(v)~="table" or type(v.head)~="table" or type(v.rows)~="table" or #v.rows>12 then
+  return row("J",{a,b,c,3,"x","x",0,"x",0},9),"未讀到配方，沒有下單。"
+ end
+ local list={row("J",v.head,9)}
+ for i,r in ipairs(v.rows) do list[i+1]=row("M",r,5) end
+ return table.concat(list,";"),type(v.text)=="string" and v.text or "只作預覽，沒有下單。"
+end
+local function eventWire()
+ local e=events("Counts")
+ return row("E",type(e)=="table" and e or {0,1,3,0,0,0},6)
+end
+local function surveyWire(start)
+ local ok,r=pcall(function()
+  local service=GameMain:GetMod("TWJ_Survey63",true)
+  if start then service:Button("start") end
+  return service:Snapshot()
+ end)
+ if not ok or type(r)~="table" or type(r.rows)~="table" then return "G.5.0.0" end
+ local lines={row("G",{r.status,r.n or 0,r.done or 0},3)}
+ if r.status==2 then
+  if #r.rows~=16 then return "G.5.0.0" end
+  for j=1,16 do lines[j+1]=row("Z",r.rows[j],14) end
+ end
+ return table.concat(lines,";")
+end
+local function worksWire(cmd)
+ local ok,info=pcall(function()
+  local manager=GameMain:GetMod("TWJ_Works63",true)
+  if cmd~="WORKS" then manager:Propose(cmd,true) end
+  return manager:Counts()
+ end)
+ if not ok or type(info)~="table" then return "Y.0.9.0.0.0.0.0.0.0" end
+ return row("Y",info,9)
+end
 local function capture(cmd)
+ if works[cmd] then return worksWire(cmd) end
+ if cmd=="SURVEY" or cmd=="MAP" then return surveyWire(cmd=="SURVEY") end
+ if cmd=="EVENTS" then return eventWire() end
+ local a,b,c=planArgs(cmd)
+ if a then return preview(a,b,c) end
  if cmd=="STOP" then return "A.1" end
  if cmd=="PANEL" or cmd=="BUTTON" or cmd=="PREVIEW" or cmd=="DIAG" then
   local d=diagnostic(cmd)
@@ -199,7 +258,7 @@ local function capture(cmd)
  local p,s=read(people,"Counts"),read(sect,"Counts")
  local text=row("S",{s.day,p.disciples,p.body,p.immortal,p.outer,s.stones,s.ready},7)
  if cmd=="ALL" then
-  text=text..";"..row("I",diagnostic("DIAG"),16)..";"..shopWire("WORKSHOP",0)
+  text=text..";"..eventWire()..";"..row("I",diagnostic("DIAG"),16)..";"..shopWire("WORKSHOP",0)
  end
  local omitted={P=0,B=0}
  for _,spec in ipairs(specs) do
@@ -236,13 +295,13 @@ local function post(op,t)
  local url=base..op
  local phase="C1"
  local ok=pcall(function()
-  local q=assert(CS.UnityEngine.Networking.UnityWebRequest.Post(url,"TWJ62","text/plain"))
+  local q=assert(CS.UnityEngine.Networking.UnityWebRequest.Post(url,"TWJ63","text/plain"))
   req={op=op,q=q,url=url,start=t}
   pcall(function()q.timeout=12 end)
   pcall(function()q.redirectLimit=0 end)
   phase="C2"
   if op=="open" then
-   q:SetRequestHeader("X-Twj-Probe","TWJ62")
+   q:SetRequestHeader("X-Twj-Probe","TWJ63")
   else
    q:SetRequestHeader("Authorization","Bearer "..s.token)
    if op=="report" then
@@ -269,7 +328,7 @@ local function accept(s,v,t)
   return
  end
  local ref,id,cmd=v:match("^GO%.([A-F0-9]+)%.([1-9]%d*)%.([A-Z][A-Z0-9]*)$")
- if ref~=s.ref or not id or #id>8 or tonumber(id)<6201 or not (allowed[cmd] or detail(cmd)) then
+ if ref~=s.ref or not id or #id>8 or tonumber(id)<6301 or not (allowed[cmd] or works[cmd] or detail(cmd) or planArgs(cmd)) then
   return stop("C6 指令不符，已停止。")
  end
  local key=id.."."..cmd
@@ -281,6 +340,7 @@ local function accept(s,v,t)
  s.paired=true
  s.id,s.key,s.cmd=tonumber(id),key,cmd
  s.wire,s.explain=capture(cmd)
+ if planArgs(cmd) then s.plan=s.explain end
  if live()~=s.map then return stop("讀檔或換圖，已停止。") end
  post("report",t)
 end
@@ -326,7 +386,7 @@ local function step(manual)
   s.ref,s.token,s.due=ref,token,t+12
   note="請在 10 分鐘內將編號告訴站主。"
   if not manual then pcall(function()
-   (WorldLua or world):ShowMsgBox("配對編號 "..ref.."\n"..note.."\n毋須輸入密碼，之後自動收發。","代理掌門 62")
+   (WorldLua or world):ShowMsgBox("配對編號 "..ref.."\n"..note.."\n毋須輸入密碼，之後自動收發。","代理掌門 63")
   end) end
  elseif r.op=="poll" then
   return accept(s,v,t)
@@ -339,7 +399,24 @@ local function step(manual)
   if s.cmd=="STOP" then return stop("站主已停止本次收發。") end
  end
 end
+-- One session, one request, even when the UI and simulation both tick.
+local stepping=false
+local function advance()
+ if stepping or not session then return end
+ stepping=true
+ local ok=pcall(step,false)
+ stepping=false
+ if not ok then stop("C9 介面異常，已停止。") end
+end
 local function control(op)
+ -- These actions exist in the local menu only. Remote input never calls control().
+ local work=({workReveal="REVEAL",workClear="CLEAR",workBuild="BUILD",workPatch="PATCH",workView="view",
+              workStatus="status",workConfirm="confirm",workCancel="cancel",workStop="stop"})[op]
+ if work then return GameMain:GetMod("TWJ_Works63",true):Button(work) end
+ local survey=({mapStart="start",mapState="state",mapNext="next",mapStop="stop"})[op]
+ if survey then return GameMain:GetMod("TWJ_Survey63",true):Button(survey) end
+ local auto=op=="startAuto"
+ if auto then op="start" end
  if op=="stop" then return stop() end
  if localOps[op] or op=="next" then return localView(op) end
  if session then
@@ -347,6 +424,11 @@ local function control(op)
   if live()~=session.map or not t or t<session.time or t>=session.limit then
    stop("計時或地圖已改，請重新開啟。")
   end
+ end
+ if op=="plan" then return session and session.plan or "本次尚無預覽。請在對話告知工坊、配方及份數（1 至 20）。" end
+ if op=="eventOn" or op=="eventOff" or op=="eventState" or (auto and session) then
+  if not session then return "請先開啟①自動收發。僅本次有效。" end
+  return events("Button",auto and "on" or ({eventOn="on",eventOff="off",eventState="state"})[op]) or "未能讀取事件服務。"
  end
  if op=="last" and session and session.explain and not session.wire and session.errors==0 then return last end
  if op=="last" then return last.."\n"..note end
@@ -359,7 +441,15 @@ local function control(op)
   pcall(function() GameMain:GetMod("TWJ_Return60",true):Button("stop") end)
   session={clock=i,time=t,map=map,due=t,limit=t+14400,errors=0,id=0}
   last="本次尚無回執。"
+  local current=session
   post("open",t)
+  if current==session then
+   events("Start",function() if session==current then advance() end end)
+   if auto then
+    local msg=events("Button","on")
+    return note.."\n"..(msg or "未能啟用通知確認。")
+   end
+  end
   return note
  end
  if op=="state" or op=="start" then
@@ -378,8 +468,10 @@ function M:Button(op)
 end
 function M:Active() return session~=nil end
 function M:OnStep(dt)
- if not session or not dt or dt<=0 then return end
- if not pcall(step,false) then stop("C9 介面異常，已停止。") end
+ if not session then return end
+ -- The request scheduler uses real time. A paused step can still process replies.
+ advance()
+ if session then events("Pulse") end
 end
 local function reset()
  stop() pages,localMap,last=nil,nil,"尚無回執。"
