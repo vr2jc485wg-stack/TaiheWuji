@@ -1,6 +1,20 @@
 local M=GameMain:NewMod("TWJ_Link54")
 local r,tag,mode
 local notes=""
+local seen=false
+local function ping(body)
+ if type(body)~="string" or #body>128 or not body:match('^%s*{%s*"id"%s*:%s*5801%s*,%s*"cmd"%s*:%s*"PING"%s*}%s*$') then
+  return " 格式不符，未處理"
+ end
+ if seen then return " 重複 5801，已略過" end
+ seen=true
+ return " PING 5801 已識別（僅顯示）"
+end
+local function shape(body,key)
+ local t=body:match('"'..key..'"%s*:%s*(%S)')
+ if not t then return "-" end
+ return ({['{']="物件",['[']="陣列",['"']="文字",n="null"})[t] or "其他"
+end
 local function diagnose(body,q)
  local sent="?"
  pcall(function()
@@ -26,7 +40,23 @@ local function diagnose(body,q)
  elseif body:find('"data"%s*:%s*null') then status="data 為 null"
  elseif body:find('"data"%s*:') then status="有 data，未見標記"
  end
- return " "..status..details
+ local bytes=body:match('"content%-length"%s*:%s*"?(%d+)')
+ local mime=body:match('"content%-type"%s*:%s*"([^"]*)"') or ""
+ local kind=mime:find("application/json",1,true) and "JSON" or mime:find("text/plain",1,true) and "TEXT" or mime=="" and "?" or "其他"
+ local raw=mode=="POST JSON" and '{"probe":"'..tag..'"}' or tag
+ local b64=mode=="POST JSON" and "eyJwcm9iZSI6IlRXSjU3SlNPTiJ9" or "VFdKNTZQT1NU"
+ local seq={}
+ for i=1,#raw do seq[i]=tostring(raw:byte(i)) end
+ local compact=body:gsub("%s","")
+ local nums="["..table.concat(seq,",").."]"
+ if mode~="POST FORM" then
+  if compact:find('"data":'..nums,1,true) or compact:find('"data":{"type":"Buffer","data":'..nums..'}',1,true) then
+   status="回聲吻合 位元組"
+  elseif body:find('"data"%s*:%s*"data:[^"]-;base64,'..b64..'"') or body:find('"data"%s*:%s*"'..b64..'"') then
+   status="回聲吻合 Base64"
+  end
+ end
+ return " "..status..details.."\n回傳標頭 "..kind.." 長度 "..(bytes and #bytes<=6 and bytes or "?").." / 預期 "..#raw.."\ndata "..shape(body,"data").." / json "..shape(body,"json")
 end
 local function close()
  local q=r
@@ -36,8 +66,8 @@ local function close()
   pcall(function() q:Dispose() end)
  end
 end
-function M:OnLeave() close() end
-function M:OnLoad() close() end
+function M:OnLeave() close() seen=false end
+function M:OnLoad() close() seen=false end
 function M:Button(op)
  if op=="stop" then close() return "已清除本次測試。" end
  if op~="read" and not r then notes="" end
@@ -53,7 +83,8 @@ function M:Button(op)
    if code==200 then
     stage="R3"
     local body=r.downloadHandler.text
-    if mode~="GET" then result=result..diagnose(body,r) else
+    if mode=="PING" then result=result..ping(body)
+    elseif mode~="GET" then result=result..diagnose(body,r) else
     result=result..(type(body)=="string" and body:find(tag,1,true) and " 回聲吻合" or " 回聲不符")
     end
    end
@@ -88,6 +119,10 @@ function M:Button(op)
     stage="P3"
     r=assert(U.Post(url,tag,"text/plain"))
    end
+  elseif op=="ping" then
+   mode="PING"
+   stage="G1"
+   r=assert(U.Get("https://raw.githubusercontent.com/vr2jc485wg-stack/TaiheWuji/0.9.58/TWJ58.json"))
   elseif op=="local" or op=="get" then
    r=assert(U.Get("https://postman-echo.com/get?probe="..tag))
    if op=="local" then close() return "A2 已建立請求，未發送。請再測 GET。" end
