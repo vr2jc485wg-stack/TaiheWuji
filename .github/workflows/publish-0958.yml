@@ -1,0 +1,28 @@
+name: Publish TaiheWuji 0.9.58 once
+on:
+  push:
+    branches: ['publish/0.9.58']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.created
+    timeout-minutes: 3
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish and verify 0.9.58
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: vr2jc485wg-stack/TaiheWuji
+        run: |
+          set -eu
+          test "$(gh api repos/$GH_REPO/git/commits/66a3fc65b5da2eda0afd6da39a38cb247c654941 --jq .tree.sha)" = 5343205bc9ef366970b92406db071988cf7ceb82
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.57 --jq .object.sha)" = c9af5109ac6a79f832daf944b1f7090b5cffcd18
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = 0.9.57
+          gh release create 0.9.58 --target 66a3fc65b5da2eda0afd6da39a38cb247c654941 --title '太和仙宮 0.9.58 · 天機傳訊 GitHub PING 測試' --notes '只啟用 0.9.58，使用存檔副本。太和仙宮寶庫 → 太和研修 → 天機傳訊 58。按⑦ GitHub PING 讀取固定測試指令，只顯示結果。僅在顯示已提交後等 5 秒再按④查結果。若等候超過 20 秒按⑤停止。設定失敗時沿用引擎預設值，可能跟隨轉址。②③⑥向 postman-echo.com 傳送固定測試字串，對方可見 IP 和請求標頭。不傳存檔，未連接 ChatGPT，待 iPad 實測。' --latest
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.58 --jq .object.sha)" = 66a3fc65b5da2eda0afd6da39a38cb247c654941
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = 0.9.58
+          gh release view 0.9.57 --json tagName
+
+          curl -fsS --max-time 15 --retry 4 --retry-all-errors https://raw.githubusercontent.com/vr2jc485wg-stack/TaiheWuji/0.9.58/TWJ58.json -o "$RUNNER_TEMP/ping.json"
+          printf '%s\n' '{"id":5801,"cmd":"PING"}' | cmp - "$RUNNER_TEMP/ping.json"
