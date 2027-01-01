@@ -1,0 +1,33 @@
+name: Publish TaiheWuji 0.9.59 once
+on:
+  push:
+    branches: ['publish/0.9.59']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'vr2jc485wg-stack/TaiheWuji' && github.event.created
+    timeout-minutes: 4
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify release tree and public read-only channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: vr2jc485wg-stack/TaiheWuji
+        run: |
+          set -eu
+          test "$(gh api repos/$GH_REPO/git/commits/5e4b4b4005673c37e66d486d34c93cda47ae716b --jq .tree.sha)" = ed16a227700c9a3169c8a99970471c555729bde5
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.58 --jq .object.sha)" = 66a3fc65b5da2eda0afd6da39a38cb247c654941
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = 0.9.58
+          curl -fsS --max-time 15 --retry 3 --retry-all-errors https://raw.githubusercontent.com/vr2jc485wg-stack/TaiheWuji/refs/heads/twj-commands/command.json -o "$RUNNER_TEMP/command.json"
+          printf '%s\n' '{"v":1,"channel":"twj59","id":5902,"cmd":"STATUS"}' | cmp - "$RUNNER_TEMP/command.json"
+      - name: Publish and verify 0.9.59
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: vr2jc485wg-stack/TaiheWuji
+        run: |
+          set -eu
+          gh release create 0.9.59 --target 5e4b4b4005673c37e66d486d34c93cda47ae716b --title '太和仙宮 0.9.59 · AI 代理掌門動態只讀指令' --notes '只開 0.9.59，使用測試存檔副本。太和仙宮寶庫 → 太和研修 → AI代理掌門 59。按①接收一次，約 5 秒後按④查結果。初始 #5902 STATUS。③本機查詢，②才啟用自動接收，⑤停止。若仍見較舊指令可按⑦ → ②備用接收，再回掌門頁按④。GitHub 公開頻道有快取，只處理最新查詢。結果留在 iPad，不會回傳給 ChatGPT。舊天機傳訊 58 在⑧。離線測試通過，待 iPad 驗證。' --latest
+          test "$(gh api repos/$GH_REPO/git/ref/tags/0.9.59 --jq .object.sha)" = 5e4b4b4005673c37e66d486d34c93cda47ae716b
+          test "$(gh api repos/$GH_REPO/releases/latest --jq .tag_name)" = 0.9.59
+          gh release view 0.9.58 --json tagName
