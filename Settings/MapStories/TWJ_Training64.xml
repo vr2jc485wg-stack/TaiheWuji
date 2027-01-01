@@ -1,0 +1,389 @@
+﻿<Stories><List>
+<Story Name="TWJ_Manage64Menu" Parent="BaseFillingStory"><DisplayName>修行託管與總覽</DisplayName><Desc>本機執行，與收發分開。指定一人或設定淬體，請關窗後點寶庫「修行託管」。先另存副本。</Desc><Kind>None</Kind><Selections>
+<li><Display>① 本圖仙修自動調心及修煉…</Display><OKResult>me:TriggerStory("TWJ_AllQi64Menu")</OKResult></li>
+<li><Display>② 仙修總覽</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Qi64",true):Button("qiState",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>③ 仙修逐人查看</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Qi64",true):Button("qiNext",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>④ 停止仙修託管</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Qi64",true):Button("qiOff",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑤ 體修進度</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("report",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑥ 下一名體修</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("next",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑦ 停止全部體修託管</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("stopAll",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑧ 原本機總覽</Display><OKResult>me:TriggerStory("TWJ_Local59Menu")</OKResult></li>
+<li><Display>返回掌門 64</Display><OKResult>me:TriggerStory("TWJ_Desk61Menu")</OKResult></li>
+</Selections></Story>
+
+<Story Name="TWJ_AllQi64Menu" Parent="BaseFillingStory"><DisplayName>仙修託管</DisplayName><Desc>本圖合資格仙修，限本次 4 小時。心境 ≤50 調心，≥90 修煉。未選模式從調心開始。兩儀須陰道行為零。遇瓶頸停管，不突破或學法。停止後請核對原模式。</Desc><Kind>None</Kind><Selections>
+<li><Display>取消</Display><OKResult>me:TriggerStory("TWJ_Manage64Menu")</OKResult></li>
+<li><Display>開啟本圖合資格仙修託管</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Qi64",true):Button("qiOn",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+</Selections></Story>
+
+<Story Name="TWJ_OneQi64Menu" Parent="BaseFillingStory"><DisplayName>仙修託管</DisplayName><Desc>指定仙修，限本次 4 小時。心境 ≤50 調心，≥90 修煉。未選模式從調心開始。兩儀須陰道行為零。遇瓶頸停管，不突破或學法。停止後請核對原模式。</Desc><Kind>None</Kind><Selections>
+<li><Display>取消</Display><OKResult>me:TriggerStory("TWJ_Pupil64Menu")</OKResult></li>
+<li><Display>開啟指定仙修託管</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Qi64",true):Button("qiOne",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+</Selections></Story>
+
+<Story Name="TWJ_Pupil64Menu" Parent="BaseFillingStory"><DisplayName>指定弟子修行 64</DisplayName><Desc>本機獨立執行。先另存副本。仙修選①，體修選②。每人體修只排一個部位。停止不取消已交遊戲的單輪。</Desc><Kind>None</Kind><Selections>
+<li><Display>① 這名仙修自動修煉…</Display><OKResult>me:TriggerStory("TWJ_OneQi64Menu")</OKResult></li>
+<li><Display>② 這名體修自動淬體及選詞…</Display><OKResult>me:TriggerStory("TWJ_Parts64Menu")</OKResult></li>
+<li><Display>③ 查看這名體修進度</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("status",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>④ 停止這名體修</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("stop",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑤ 續開這名體修已預覽計劃</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("resume",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Run64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>⑥ 仙修總覽</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Qi64",true):Button("qiState",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑦ 停止仙修託管</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Qi64",true):Button("qiOff",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>⑧ 本圖託管管理</Display><OKResult>me:TriggerStory("TWJ_Manage64Menu")</OKResult></li>
+<li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li>
+</Selections></Story>
+
+<Story Name="TWJ_Parts64Menu" Parent="BaseFillingStory"><DisplayName>一　指定部位</DisplayName><Desc>血肉需淬體期，骨需洗髓期，器官需脫胎期。依真身判定，未開放或不存在的部位不會下單。</Desc><Kind>None</Kind><Selections>
+<li><Display>感官與頭部</Display><OKResult>me:TriggerStory("TWJ_Region64_0Menu")</OKResult></li>
+<li><Display>內臟與脊柱</Display><OKResult>me:TriggerStory("TWJ_Region64_1Menu")</OKResult></li>
+<li><Display>臂骨與前肢骨</Display><OKResult>me:TriggerStory("TWJ_Region64_2Menu")</OKResult></li>
+<li><Display>臂肌與前肢肌</Display><OKResult>me:TriggerStory("TWJ_Region64_3Menu")</OKResult></li>
+<li><Display>腿部與後肢</Display><OKResult>me:TriggerStory("TWJ_Region64_4Menu")</OKResult></li>
+<li><Display>爪骨與爪肉</Display><OKResult>me:TriggerStory("TWJ_Region64_5Menu")</OKResult></li>
+<li><Display>蹄、角及軀幹</Display><OKResult>me:TriggerStory("TWJ_Region64_6Menu")</OKResult></li>
+<li><Display>返回指定弟子</Display><OKResult>me:TriggerStory("TWJ_Pupil64Menu")</OKResult></li>
+<li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li>
+</Selections></Story>
+
+<Story Name="TWJ_Region64_0Menu" Parent="BaseFillingStory"><DisplayName>感官與頭部</DisplayName><Desc>請選擇一個部位。四足弟子前肢對應臂，後肢對應腿。設定後可先查實際部位名稱。</Desc><Kind>None</Kind><Selections>
+<li><Display>左眼</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftEye",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右眼</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightEye",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>左耳</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftEar",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右耳</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightEar",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>鼻</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Nose",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>口</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Mouth",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>喉</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Throat",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>腦</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Brain",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>返回部位</Display><OKResult>me:TriggerStory("TWJ_Parts64Menu")</OKResult></li>
+</Selections></Story>
+
+<Story Name="TWJ_Region64_1Menu" Parent="BaseFillingStory"><DisplayName>內臟與脊柱</DisplayName><Desc>請選擇一個部位。四足弟子前肢對應臂，後肢對應腿。設定後可先查實際部位名稱。</Desc><Kind>None</Kind><Selections>
+<li><Display>心</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Heart",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>肝</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Liver",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>脾</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Spleen",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>肺</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Lung",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>腎</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Kidney",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>胃</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Stomach",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>腸</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Intestines",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>脊柱</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Spine",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>返回部位</Display><OKResult>me:TriggerStory("TWJ_Parts64Menu")</OKResult></li>
+</Selections></Story>
+
+<Story Name="TWJ_Region64_2Menu" Parent="BaseFillingStory"><DisplayName>臂骨與前肢骨</DisplayName><Desc>請選擇一個部位。四足弟子前肢對應臂，後肢對應腿。設定後可先查實際部位名稱。</Desc><Kind>None</Kind><Selections>
+<li><Display>左上臂骨或左前大腿骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftHumerus",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右上臂骨或右前大腿骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightHumerus",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>左小臂骨或左前小腿骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftRadiusAndUlna",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右小臂骨或右前小腿骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightRadiusAndUlna",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>左肩骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftScapula",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右肩骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightScapula",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>頭骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Skull",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>骨盆</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Pelvis",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>返回部位</Display><OKResult>me:TriggerStory("TWJ_Parts64Menu")</OKResult></li>
+</Selections></Story>
+
+<Story Name="TWJ_Region64_3Menu" Parent="BaseFillingStory"><DisplayName>臂肌與前肢肌</DisplayName><Desc>請選擇一個部位。四足弟子前肢對應臂，後肢對應腿。設定後可先查實際部位名稱。</Desc><Kind>None</Kind><Selections>
+<li><Display>左肩</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftShoulder",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右肩</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightShoulder",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>左上臂或左前大腿</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftPostbrachium",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右上臂或右前大腿</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightPostbrachium",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>左小臂或左前小腿</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftForearm",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右小臂或右前小腿</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightForearm",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>左手掌</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftHand",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右手掌</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightHand",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>返回部位</Display><OKResult>me:TriggerStory("TWJ_Parts64Menu")</OKResult></li>
+</Selections></Story>
+
+<Story Name="TWJ_Region64_4Menu" Parent="BaseFillingStory"><DisplayName>腿部與後肢</DisplayName><Desc>請選擇一個部位。四足弟子前肢對應臂，後肢對應腿。設定後可先查實際部位名稱。</Desc><Kind>None</Kind><Selections>
+<li><Display>左大腿骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftThighbone",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右大腿骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightThighbone",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>左小腿骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftTibia",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右小腿骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightTibia",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>左大腿肌</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftThigh",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右大腿肌</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightThigh",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>左小腿肌</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftCrus",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右小腿肌</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightCrus",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>返回部位</Display><OKResult>me:TriggerStory("TWJ_Parts64Menu")</OKResult></li>
+</Selections></Story>
+
+<Story Name="TWJ_Region64_5Menu" Parent="BaseFillingStory"><DisplayName>爪骨與爪肉</DisplayName><Desc>請選擇一個部位。四足弟子前肢對應臂，後肢對應腿。設定後可先查實際部位名稱。</Desc><Kind>None</Kind><Selections>
+<li><Display>左前爪骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftFClawBone",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右前爪骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightFClawBone",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>左前爪肉</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftFClawFlesh",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右前爪肉</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightFClawFlesh",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>左後爪骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftBClawBone",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右後爪骨</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightBClawBone",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>左後爪肉</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftBClawFlesh",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右後爪肉</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightBClawFlesh",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>返回部位</Display><OKResult>me:TriggerStory("TWJ_Parts64Menu")</OKResult></li>
+</Selections></Story>
+
+<Story Name="TWJ_Region64_6Menu" Parent="BaseFillingStory"><DisplayName>蹄、角及軀幹</DisplayName><Desc>請選擇一個部位。四足弟子前肢對應臂，後肢對應腿。設定後可先查實際部位名稱。</Desc><Kind>None</Kind><Selections>
+<li><Display>左前蹄</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftFHoof",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右前蹄</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightFHoof",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>左後蹄</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftBHoof",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右後蹄</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightBHoof",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>左角</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:LeftHorn",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>右角</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:RightHorn",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>胸肌</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Chest",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>背肌</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("part:Dorsum",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Material64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>返回部位</Display><OKResult>me:TriggerStory("TWJ_Parts64Menu")</OKResult></li>
+</Selections></Story>
+
+<Story Name="TWJ_Material64Menu" Parent="BaseFillingStory"><DisplayName>二　選個人精華</DisplayName><Desc>無極煉體，每輪由遊戲扣除本人的精華與精元。請留意稀有精華的用量。</Desc><Kind>None</Kind><Selections>
+<li><Display>生機精華</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("item:ShengMingLv1",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Rule64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>生命本源</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("item:ShengMingLv2",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Rule64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>風水靈機</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("item:FengShuiLing",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Rule64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>大妖元精</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("item:DaYaoYuanJing",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Rule64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>劫滅精華</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("item:JieMie",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Rule64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>太虛精華</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("item:TaiXu",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Rule64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>返回部位</Display><OKResult>me:TriggerStory("TWJ_Parts64Menu")</OKResult></li>
+<li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li>
+</Selections></Story>
+
+<Story Name="TWJ_Rule64Menu" Parent="BaseFillingStory"><DisplayName>三　選詞優先次序</DisplayName><Desc>只選遊戲實際提供的詞條。指定目標沒出時只補百煉。遇珍稀選項、秘體需要或衝突會留待手選。</Desc><Kind>None</Kind><Selections>
+<li><Display>只補百煉</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("rule:base",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Run64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>原祖化優先</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("rule:ancestor",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Run64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>先天返照優先（器官）</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("rule:mirror",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Run64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>狂氣化生優先（器官）</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("rule:rage",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Run64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>破滅之力優先（劫滅）</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("rule:ruin",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Run64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>秘體所需優先</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("rule:needed",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Run64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>手選詞條（限一輪）</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("rule:hand",me.npcObj) end)
+if ok and v==true then me:TriggerStory("TWJ_Run64Menu") else
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end
+end</OKResult></li>
+<li><Display>返回精華</Display><OKResult>me:TriggerStory("TWJ_Material64Menu")</OKResult></li>
+<li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li>
+</Selections></Story>
+
+<Story Name="TWJ_Run64Menu" Parent="BaseFillingStory"><DisplayName>四　確認淬體上限</DisplayName><Desc>會消耗個人精華並可能永久增加詞條。最多 4 小時，每輪預留兩成精元。劫滅、太虛只得百煉即停。未彈窗請開該部位的選詞頁。</Desc><Kind>None</Kind><Selections>
+<li><Display>預覽個人用量（不啟動）</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("preview",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>確認，最多 1 輪</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("one",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>確認，最多 5 輪</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("five",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>確認，最多 20 輪</Display><OKResult>local ok,v=pcall(function() return GameMain:GetMod("TWJ_Temper64",true):Button("twenty",me.npcObj) end)
+if not pcall(function() me:ShowMsgBox(ok and v or "修行介面未核，請先查原版狀態。","修行託管 64") end) then me:TriggerStory("TWJ19_NoResult") end</OKResult></li>
+<li><Display>重選策略</Display><OKResult>me:TriggerStory("TWJ_Rule64Menu")</OKResult></li>
+<li><Display>關閉寶庫</Display><OKResult>do end</OKResult></li>
+</Selections></Story>
+</List></Stories>
